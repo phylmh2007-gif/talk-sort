@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "톡정리 — 카톡 대화 6칸 자동 정리",
+  "short_name": "톡정리",
+  "description": "카카오톡 대화를 일정·할 일·공지·링크·계좌·일반 6칸으로 자동 정리하는 무료 웹 앱. 대화는 내 브라우저 안에서만 처리되고 서버로 보내지 않아요.",
+  "lang": "ko-KR",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#eef2f8",
+  "theme_color": "#2563eb",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

@@ -1,0 +1,2371 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light only">
+<title>톡정리 — 카톡 대화 6칸 자동 정리</title>
+<meta name="description" content="카카오톡 대화를 일정·할 일·공지·링크·계좌·일반 6칸으로 자동 정리하는 무료 웹 앱. 대화는 내 브라우저 안에서만 처리되고 서버로 보내지 않아요.">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  :root{
+    --ink:#141824; --ink2:#1f2738; --muted:#5b667e; --muted2:#737e96;
+    --line:#e1e7f2; --line2:#dce3f0; --card:#ffffff;
+    --accent:#2563eb; --accent-soft:#eff5ff; --accent-line:#cfe0ff;
+    --danger:#dc2626; --danger-soft:#fef2f2; --danger-line:#fecaca;
+    --done:#047857; --done-soft:#ecfdf5;
+    --amber:#b45309; --amber-soft:#fffbeb; --violet:#6d28d9; --violet-soft:#f5f3ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html{height:100%;color-scheme:light only;}
+  body{
+    font-family:'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+    background:linear-gradient(145deg,#eef2f8 0%,#f7f9fc 50%,#ecf3f8 100%);
+    color:var(--ink);overflow-x:hidden;height:100%;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left;}
+  input,select,textarea{font:inherit;color:inherit;}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .hidden{display:none !important;}
+  .app{
+    position:relative;width:100%;max-width:520px;margin:0 auto;height:100dvh;
+    display:flex;flex-direction:column;overflow:hidden;
+    background:linear-gradient(160deg,#f3f6fb 0%,#f8fafd 55%,#eef4fa 100%);
+  }
+  @media (min-width:560px){
+    .app{box-shadow:0 0 0 1px #e1e7f2,0 30px 80px rgba(15,22,42,.12);}
+  }
+  .view{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;height:100%;}
+  .view.hidden{display:none;}
+
+  /* ---------- App bar ---------- */
+  .appbar{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding:calc(9px + env(safe-area-inset-top)) 16px 6px;flex-shrink:0;
+  }
+  .brand{display:flex;align-items:center;gap:9px;min-width:0;}
+  .brand-mark{
+    width:32px;height:32px;border-radius:10px;flex-shrink:0;
+    background:linear-gradient(135deg,#2563eb 0%,#4f46e5 100%);
+    display:flex;align-items:center;justify-content:center;color:#fff;
+    box-shadow:0 6px 14px rgba(37,99,235,.28);
+  }
+  .brand-name{font-size:18px;font-weight:800;letter-spacing:-.02em;color:#111625;line-height:1.15;}
+  .brand-name.small{font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px;}
+  .brand-sub{font-size:11px;color:var(--muted);font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:230px;}
+  .icon-btns{display:flex;gap:6px;flex-shrink:0;}
+  .ibtn{
+    width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.9);border:1px solid var(--line);color:#364157;flex-shrink:0;
+    transition:background .15s, transform .1s;
+  }
+  .ibtn:active{transform:scale(.95);background:#eef2f8;}
+
+  /* ---------- Scroll body ---------- */
+  .body{
+    flex:1;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;
+    padding:2px 16px 118px;display:flex;flex-direction:column;gap:9px;scrollbar-width:none;
+  }
+  .body::-webkit-scrollbar{display:none;}
+
+  /* ---------- Room chips ---------- */
+  .rooms-row{display:flex;flex-wrap:wrap;gap:6px;min-width:0;}
+  .room-chip{
+    display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 11px;border-radius:999px;
+    background:#fff;border:1px solid #e0e6f0;font-size:11.5px;font-weight:700;color:#3d475d;
+    white-space:nowrap;transition:background .15s,border-color .15s,color .15s;
+  }
+  .room-chip.active{background:#141824;color:#fff;border-color:#141824;}
+  .room-chip.add{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line);}
+  .room-chip:active{transform:scale(.97);}
+  .rdot{width:7px;height:7px;border-radius:99px;display:inline-block;flex-shrink:0;}
+  .rdot-lg{width:10px;height:10px;border-radius:99px;display:inline-block;flex-shrink:0;}
+
+  /* ---------- Hero card ---------- */
+  .hero-card{
+    background:linear-gradient(135deg,#ffffff 0%,#f3f7ff 100%);
+    border:1px solid #dce5f4;border-radius:18px;padding:11px 14px;
+    box-shadow:0 8px 22px rgba(20,30,60,.05);flex-shrink:0;
+  }
+  .hero-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;}
+  .hero-title{font-size:13.5px;font-weight:800;color:#121726;}
+  .hero-badge{
+    font-size:10.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);
+    border:1px solid var(--accent-line);padding:3px 9px;border-radius:999px;white-space:nowrap;
+  }
+  .hero-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11.5px;color:#546078;font-weight:600;}
+  .hero-meta b{color:#141824;font-weight:800;}
+
+  /* ---------- Search ---------- */
+  .search{
+    position:relative;height:42px;border-radius:13px;background:#fff;border:1px solid var(--line);
+    padding:0 12px;display:flex;align-items:center;gap:8px;flex-shrink:0;
+  }
+  .search .ic{color:#8b95aa;display:flex;flex-shrink:0;}
+  .search input{
+    flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:13px;font-weight:500;color:var(--ink);
+  }
+  .search input::placeholder{color:#7b869c;font-weight:500;}
+  .search input::-webkit-search-cancel-button{display:none;}
+  .search-clear{width:32px;height:32px;display:flex;align-items:center;justify-content:center;color:#737e96;border-radius:8px;flex-shrink:0;}
+  .search-note{font-size:11.5px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px;}
+  .note-x{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#737e96;background:#eef2f8;}
+
+  /* ---------- 6 category grid ---------- */
+  .cat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;flex-shrink:0;}
+  .cat-card{
+    background:#fff;border:1px solid #e4e9f2;border-radius:16px;padding:10px 12px 9px;
+    box-shadow:0 4px 12px rgba(20,30,60,.03);min-width:0;
+    transition:transform .1s, box-shadow .15s, border-color .15s;
+  }
+  .cat-card:active{transform:scale(.97);border-color:#c9d6ee;}
+  .cat-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+  .cat-ico{width:29px;height:29px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .cat-cnt{font-size:19px;font-weight:800;letter-spacing:-.02em;color:#111625;}
+  .cat-name{font-size:13.5px;font-weight:800;color:#1f2738;margin-bottom:2px;}
+  .cat-sub{font-size:10.5px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .empty-card{
+    background:rgba(255,255,255,.7);border:1px dashed #cdd7e8;border-radius:16px;padding:16px;
+    font-size:12.5px;color:var(--muted);line-height:1.55;text-align:center;flex-shrink:0;
+  }
+  .empty-card b{color:#1f2738;}
+
+  /* ---------- Sync banner ---------- */
+  .sync-box{
+    background:#f0f4ff;border:1px solid #d7e3ff;border-radius:15px;padding:10px 12px;
+    display:flex;flex-direction:column;gap:7px;flex-shrink:0;
+  }
+  .sync-row{display:flex;gap:9px;align-items:flex-start;}
+  .sync-ico{color:var(--accent);flex-shrink:0;margin-top:1px;display:flex;}
+  .sync-text{flex:1;min-width:0;}
+  .sync-title{font-size:12px;font-weight:800;color:#1e3a8a;margin-bottom:2px;}
+  .sync-sub{font-size:10.5px;color:#3f5796;line-height:1.45;font-weight:500;}
+  .sync-sub b{font-weight:800;color:#1e3a8a;}
+  .sync-btn{
+    align-self:flex-start;min-height:38px;padding:0 13px;border-radius:10px;
+    background:#fff;border:1px solid var(--accent-line);color:var(--accent);
+    font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;
+  }
+  .sync-btn:active{background:var(--accent-soft);}
+
+  /* ---------- Bottom floating bar ---------- */
+  .fab-wrap{
+    position:absolute;left:0;right:0;bottom:0;z-index:5;
+    padding:10px 16px calc(14px + env(safe-area-inset-bottom));
+    background:linear-gradient(to top,#f3f6fb 64%,rgba(243,246,251,0));
+    pointer-events:none;
+  }
+  .fab-bar{
+    pointer-events:auto;min-height:58px;border-radius:18px;
+    background:rgba(20,24,36,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+    padding:6px;display:flex;align-items:center;gap:4px;
+    box-shadow:0 14px 28px rgba(15,22,42,.22);
+  }
+  .fab-item{
+    flex:1;min-height:46px;border-radius:13px;padding:0 6px;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    color:rgba(255,255,255,.86);font-size:12px;font-weight:700;white-space:nowrap;
+  }
+  .fab-item.primary{background:var(--accent);color:#fff;flex:1.5;}
+  .fab-item:active{background:rgba(255,255,255,.12);}
+  .fab-item.primary:active{background:#1d4fd8;}
+  .fab-item.on{color:#93c5fd;}
+
+  /* ---------- Detail view ---------- */
+  .tab-row{display:flex;flex-wrap:wrap;gap:6px;flex-shrink:0;}
+  .ftab{
+    min-height:38px;padding:0 12px;border-radius:11px;font-size:11.5px;font-weight:700;
+    color:var(--muted);background:rgba(255,255,255,.82);border:1px solid var(--line);
+    white-space:nowrap;
+  }
+  .ftab.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .detail-list{display:flex;flex-direction:column;gap:10px;}
+  .msg-card{
+    background:#fff;border:1px solid #e3e9f3;border-radius:18px;padding:12px 13px 11px;
+    box-shadow:0 4px 12px rgba(20,30,60,.03);
+  }
+  .msg-card.dup{border-color:#fca5a5;box-shadow:0 4px 14px rgba(220,38,38,.07);}
+  .msg-card.done{background:#fbfdfc;opacity:.84;}
+  .msg-card.done .msg-text{text-decoration:line-through;text-decoration-color:#9aa7bb;}
+  .msg-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;}
+  .msg-room{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#4a556e;min-width:0;}
+  .msg-time{font-size:10.5px;color:var(--muted);font-weight:600;white-space:nowrap;}
+  .dup-badge{
+    font-size:10px;font-weight:800;color:var(--danger);background:var(--danger-soft);
+    border:1px solid var(--danger-line);padding:2px 8px;border-radius:999px;white-space:nowrap;
+  }
+  .msg-text{font-size:13px;color:#161d2e;font-weight:600;line-height:1.5;margin-bottom:5px;word-break:break-word;}
+  .msg-text mark{background:#fef3c7;color:#78350f;border-radius:4px;padding:0 2px;font-weight:700;}
+  .msg-text .url-txt{color:var(--accent);font-weight:600;word-break:break-all;}
+  .msg-meta{font-size:10.5px;color:var(--muted);font-weight:600;margin-bottom:8px;}
+  .msg-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;border-top:1px dashed #e7ecf4;}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;min-width:0;}
+  .mtag{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent);}
+  .mtag.amber{background:var(--amber-soft);color:var(--amber);}
+  .mtag.violet{background:var(--violet-soft);color:var(--violet);}
+  .mtag.green{background:var(--done-soft);color:var(--done);}
+  .mtag.slate{background:#f1f5f9;color:#475569;}
+  .check-pill{
+    display:inline-flex;align-items:center;gap:4px;min-height:38px;padding:0 11px;border-radius:10px;
+    font-size:11px;font-weight:800;color:var(--done);background:var(--done-soft);flex-shrink:0;
+  }
+  .check-pill.todo{color:#3d475e;background:#f1f5f9;}
+  .check-pill:active{transform:scale(.96);}
+  .ctx-toggle{
+    display:inline-flex;align-items:center;gap:5px;margin-top:8px;min-height:30px;
+    font-size:11px;font-weight:700;color:var(--muted);
+  }
+  .ctx-toggle .chev{display:inline-flex;transition:transform .15s;}
+  .ctx-toggle .chev.up{transform:rotate(180deg);}
+  .ctx-box{margin-top:6px;background:#f6f8fc;border:1px solid #e6ebf4;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;}
+  .ctx-line{font-size:11px;color:#3f4a62;line-height:1.45;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline;}
+  .ctx-line.muted{color:var(--muted);}
+  .ctx-tag{font-size:9.5px;font-weight:800;color:var(--accent);background:var(--accent-soft);padding:1px 6px;border-radius:5px;flex-shrink:0;}
+  .ctx-tag.next{color:var(--violet);background:var(--violet-soft);}
+  .ctx-who{font-weight:700;color:#5b667e;flex-shrink:0;}
+  .ctx-txt{flex:1;min-width:0;word-break:break-word;}
+
+  /* ---------- Keyword box ---------- */
+  .kw-box{background:#fff;border:1px solid #e3e9f3;border-radius:16px;padding:11px 13px;flex-shrink:0;}
+  .kw-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;font-weight:800;color:#1c2435;}
+  .kw-edit-btn{font-size:11.5px;font-weight:800;color:var(--accent);min-height:30px;padding:0 4px;}
+  .kw-list{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .kw{
+    display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#364159;
+    background:#f4f6fa;border:1px solid #e2e7f0;padding:5px 9px;border-radius:999px;
+  }
+  .kw.add{color:var(--accent);background:var(--accent-soft);border-color:var(--accent-line);min-height:34px;}
+  .kw-x{width:22px;height:22px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;color:#737e96;}
+  .kw-x:active{background:#e2e8f2;}
+  .kw-empty{font-size:11.5px;color:var(--muted);}
+  .kw-add-row{display:flex;gap:6px;margin-top:8px;}
+
+  /* ---------- Onboarding ---------- */
+  .ob-backdrop{
+    position:fixed;inset:0;z-index:50;background:rgba(15,22,42,.36);
+    backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+    display:flex;align-items:center;justify-content:center;padding:16px;
+  }
+  .ob-modal{
+    width:100%;max-width:400px;max-height:calc(100dvh - 32px);
+    display:flex;flex-direction:column;overflow:hidden;
+    background:rgba(255,255,255,.97);border:1px solid rgba(255,255,255,.9);
+    border-radius:26px;padding:16px 16px 14px;box-shadow:0 22px 48px rgba(15,22,42,.18);
+  }
+  .ob-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-shrink:0;}
+  .ob-track{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;touch-action:pan-y;-webkit-overflow-scrolling:touch;}
+  .ob-track::-webkit-scrollbar{display:none;}
+  .ob-foot{flex-shrink:0;padding-top:4px;}
+  .ob-actions{display:flex;gap:8px;margin-bottom:8px;}
+  .ob-prev{
+    min-width:74px;min-height:48px;border-radius:14px;background:#eef2f7;color:#3d475d;
+    font-size:13.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .ob-prev:active{background:#e2e8f2;}
+  .ob-prev.hidden{display:none;}
+  .ob-step{font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:4px 10px;border-radius:999px;}
+  .ob-skip{font-size:12px;font-weight:700;color:var(--muted);min-height:34px;padding:0 6px;}
+  .ob-badge{display:none;}
+  .ob-slide{display:none;}
+  .ob-slide.active{display:block;}
+  .ob-title{font-size:18px;font-weight:800;letter-spacing:-.02em;color:#111625;margin-bottom:6px;line-height:1.3;}
+  .ob-desc{font-size:12.5px;color:#4b566e;line-height:1.55;margin-bottom:12px;font-weight:500;}
+  .ob-desc b{color:#1f2738;font-weight:800;}
+  .flow-card{display:flex;flex-direction:column;gap:2px;background:#f6f8fc;border:1px solid #e4eaf4;border-radius:16px;padding:10px 12px;margin-bottom:11px;}
+  .flow-step{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;color:#1f2738;line-height:1.4;}
+  .flow-step span.d{display:block;font-size:10.5px;font-weight:600;color:var(--muted);margin-top:1px;}
+  .flow-ico{width:30px;height:30px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .flow-arrow{display:flex;justify-content:center;color:#9aa7bb;height:16px;align-items:center;}
+  .info-box{background:#fffbf0;border:1px solid #fde7b0;border-radius:16px;padding:11px 12px;margin-bottom:9px;}
+  .info-head{font-size:12px;font-weight:800;color:#92400e;margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+  .info-box p{font-size:11.5px;color:#5c441a;line-height:1.55;font-weight:500;margin-bottom:7px;}
+  .info-box p b{font-weight:800;color:#78350f;}
+  .ob-link{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 11px;border-radius:10px;background:#fff;border:1px solid #f3d38b;color:#92400e;font-size:11.5px;font-weight:800;text-decoration:none;}
+  .ob-note{font-size:11px;color:var(--muted);line-height:1.55;font-weight:500;}
+  .ob-note b{color:#3d475d;font-weight:800;}
+  .ob-grid6{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:11px;}
+  .ob-g6{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:700;color:#1f2738;background:#f7f9fc;border:1px solid #e6ebf4;border-radius:11px;padding:8px 9px;}
+  .ob-g6 .gico{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .ob-list{list-style:none;display:flex;flex-direction:column;gap:7px;margin-bottom:11px;}
+  .ob-list li{display:flex;gap:8px;font-size:11.5px;color:#3d475d;line-height:1.5;font-weight:500;}
+  .ob-list li .li-ico{color:var(--done);flex-shrink:0;margin-top:2px;display:flex;}
+  .ob-list li b{color:#111625;font-weight:800;}
+  .ob-label{font-size:11.5px;font-weight:800;color:#475569;margin:0 0 6px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+  .ob-label-sub{font-weight:600;color:var(--muted);font-size:10.5px;}
+  .team-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px;}
+  .team-btn{
+    height:42px;border-radius:11px;background:#f4f6fa;border:1px solid #dfe5f0;color:#3d475e;
+    font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;
+  }
+  .team-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:800;}
+  .team-btn:active{transform:scale(.97);}
+  .preset-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;}
+  .preset-wrap{display:flex;flex-direction:column;gap:4px;}
+  .preset-row{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    min-height:42px;padding:0 11px;border-radius:13px;border:1px solid #e3e9f3;background:#fafbfe;
+    font-size:12.5px;font-weight:700;color:#1f2738;width:100%;
+  }
+  .preset-row.on{border-color:var(--accent);background:#f3f7ff;}
+  .preset-left{display:flex;align-items:center;gap:8px;min-width:0;}
+  .preset-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .preset-kind{font-size:10px;font-weight:700;color:var(--muted);flex-shrink:0;}
+  .pchk{
+    width:19px;height:19px;border-radius:6px;border:1.6px solid #b4bed1;background:#fff;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;
+  }
+  .preset-row.on .pchk{background:var(--accent);border-color:var(--accent);}
+  .preset-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 2px 34px;}
+  .preset-sub-label{font-size:10.5px;font-weight:600;color:var(--muted);}
+  .ob-add-row{display:flex;gap:6px;margin-bottom:4px;}
+  .fake-in{
+    flex:1;min-width:0;height:42px;border-radius:11px;border:1px solid var(--line2);background:#fff;
+    padding:0 11px;font-size:12px;font-weight:500;color:var(--ink);
+  }
+  .fake-in::placeholder{color:#8c96ab;}
+  .fake-add{
+    padding:0 13px;height:42px;border-radius:11px;background:var(--accent-soft);color:var(--accent);
+    font-size:12px;font-weight:800;border:1px solid var(--accent-line);flex-shrink:0;
+  }
+  .ob-err,.err{font-size:11.5px;color:var(--danger);font-weight:600;margin-top:4px;}
+  .ob-dots{display:flex;justify-content:center;gap:6px;margin:11px 0 9px;}
+  .ob-dot{width:7px;height:7px;border-radius:99px;background:#cbd5e4;padding:0;}
+  .ob-dot.on{width:20px;background:var(--accent);}
+  .ob-btn{
+    flex:1;width:100%;min-height:48px;border-radius:14px;background:#141824;color:#fff;
+    font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  }
+  .ob-btn:active{background:#2a3348;}
+  .ob-check{display:flex;align-items:center;justify-content:center;gap:7px;font-size:11.5px;color:var(--muted);font-weight:600;min-height:34px;cursor:pointer;}
+  .ob-check input{position:absolute;opacity:0;width:1px;height:1px;}
+  .chk-ui{
+    width:17px;height:17px;border-radius:5px;border:1.6px solid #aeb8cc;background:#fff;
+    display:inline-flex;align-items:center;justify-content:center;color:transparent;flex-shrink:0;
+  }
+  .ob-check input:checked + .chk-ui{background:var(--accent);border-color:var(--accent);color:#fff;}
+
+  /* ---------- Bottom sheets ---------- */
+  .sheet-backdrop{
+    position:fixed;inset:0;z-index:60;background:rgba(15,22,42,.34);
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+    display:flex;align-items:flex-end;justify-content:center;
+  }
+  .sheet{
+    width:100%;max-width:520px;max-height:90dvh;overflow-y:auto;scrollbar-width:none;
+    background:#fff;border-radius:24px 24px 0 0;
+    padding:16px 16px calc(16px + env(safe-area-inset-bottom));
+    box-shadow:0 -12px 40px rgba(15,22,42,.18);
+  }
+  .sheet::-webkit-scrollbar{display:none;}
+  .sheet-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;}
+  .sheet-head h3{font-size:16.5px;font-weight:800;letter-spacing:-.02em;color:#111625;}
+  .sheet-close{width:40px;height:40px;border-radius:11px;background:#f3f5fa;display:flex;align-items:center;justify-content:center;color:#4a556e;flex-shrink:0;}
+  .sheet-desc{font-size:12px;color:var(--muted);line-height:1.55;margin-bottom:11px;font-weight:500;}
+  .paste-area{
+    width:100%;min-height:116px;border-radius:14px;border:1px solid var(--line2);background:#fafbfe;
+    padding:11px 12px;font-size:12.5px;line-height:1.55;resize:vertical;outline:0;display:block;
+  }
+  .paste-area:focus{border-color:var(--accent);background:#fff;}
+  .file-info{display:flex;align-items:center;gap:10px;background:#f3f7ff;border:1px solid var(--accent-line);border-radius:14px;padding:11px 12px;margin-bottom:10px;}
+  .file-ico{width:36px;height:36px;border-radius:10px;background:#fff;color:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .file-name{font-size:12.5px;font-weight:800;color:#1f2738;word-break:break-all;}
+  .file-sub{font-size:11px;font-weight:600;color:var(--muted);margin-top:2px;}
+  .field{margin-top:11px;}
+  .field-label{font-size:11.5px;font-weight:800;color:#475569;margin-bottom:5px;display:block;}
+  .field-sub{font-weight:600;color:var(--muted);font-size:10.5px;}
+  .select-wrap{position:relative;display:block;}
+  .select{
+    width:100%;height:46px;border-radius:12px;border:1px solid var(--line2);background:#fff;
+    padding:0 36px 0 12px;font-size:13px;font-weight:700;color:#1f2738;
+    appearance:none;-webkit-appearance:none;outline:0;
+  }
+  .select-chev{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none;display:flex;}
+  .select-wrap.mini{display:inline-block;width:auto;}
+  .mini-select{height:34px;border-radius:9px;padding:0 28px 0 9px;font-size:11px;font-weight:700;min-width:128px;}
+  .select-wrap.mini .select-chev{right:8px;}
+  .sheet-actions{display:flex;gap:8px;margin-top:13px;}
+  .btn-ghost,.btn-dark,.btn-soft,.btn-danger,.btn-danger-soft{
+    min-height:46px;padding:0 14px;border-radius:13px;font-size:12.5px;font-weight:800;
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  }
+  .btn-ghost{flex:1;background:#f4f6fa;border:1px solid var(--line);color:#3d475d;}
+  .btn-dark{flex:1.25;background:#141824;color:#fff;}
+  .btn-dark:active{background:#2a3348;}
+  .btn-soft{background:#f4f6fa;border:1px solid var(--line);color:#3d475d;}
+  .btn-soft.sm{min-height:38px;padding:0 11px;font-size:11.5px;border-radius:10px;}
+  .btn-danger{flex:1;background:var(--danger);color:#fff;}
+  .btn-danger-soft{background:var(--danger-soft);border:1px solid var(--danger-line);color:var(--danger);}
+  .full{width:100%;}
+
+  /* Room manager */
+  .room-list{display:flex;flex-direction:column;gap:8px;margin-bottom:13px;}
+  .room-item{border:1px solid #e4e9f2;border-radius:14px;padding:8px 10px;background:#fbfcfe;}
+  .room-main{display:flex;align-items:center;gap:9px;}
+  .color-btn{width:30px;height:30px;border-radius:99px;flex-shrink:0;border:3px solid #fff;box-shadow:0 0 0 1px #d7deeb;}
+  .room-info{flex:1;min-width:0;}
+  .room-name{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#1f2738;word-break:break-all;}
+  .room-sub{font-size:10.5px;color:var(--muted);font-weight:600;margin-top:2px;}
+  .room-sub-row{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--muted);font-weight:600;margin-top:4px;flex-wrap:wrap;}
+  .room-ctrls{display:flex;align-items:center;gap:4px;flex-shrink:0;}
+  .switch{width:46px;height:40px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .switch span{width:38px;height:23px;border-radius:99px;background:#cfd8e6;position:relative;transition:background .15s;display:block;}
+  .switch span:after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:99px;background:#fff;box-shadow:0 1px 3px rgba(15,22,42,.25);transition:transform .15s;}
+  .switch.on span{background:var(--accent);}
+  .switch.on span:after{transform:translateX(15px);}
+  .room-extra{display:flex;gap:6px;margin-top:7px;padding-left:39px;flex-wrap:wrap;}
+  .mini-btn{display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:0 9px;border-radius:9px;background:#fff;border:1px solid var(--line);font-size:11px;font-weight:700;color:#3d475d;}
+  .mini-btn.danger{color:var(--danger);border-color:var(--danger-line);background:#fffafa;}
+  .room-edit{display:flex;gap:5px;align-items:center;}
+  .text-input{
+    width:100%;height:44px;border-radius:12px;border:1px solid var(--line2);background:#fff;
+    padding:0 11px;font-size:12.5px;font-weight:600;outline:0;
+  }
+  .text-input:focus{border-color:var(--accent);}
+  .text-input.sm{height:40px;font-size:12px;border-radius:10px;}
+  .add-box{border-top:1px solid var(--line);padding-top:12px;}
+  .swatches{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 10px;}
+  .swatches.inline{margin:8px 0 2px 39px;}
+  .swatch{width:30px;height:30px;border-radius:99px;border:2px solid #fff;box-shadow:0 0 0 1px #d7deeb;flex-shrink:0;}
+  .swatch.on{box-shadow:0 0 0 2px #141824;}
+
+  /* Settings */
+  .set-section{padding:11px 0;border-bottom:1px solid #eef1f7;}
+  .set-section:first-of-type{padding-top:4px;}
+  .set-title{font-size:12.5px;font-weight:800;color:#1c2435;margin-bottom:7px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
+  .set-hint{font-size:11px;color:var(--muted);line-height:1.5;margin-top:6px;font-weight:500;}
+  .set-hint b{color:#1f2738;font-weight:800;}
+  .set-section .team-grid{margin-bottom:0;}
+  .set-section .btn-soft.full,.set-section .btn-danger-soft.full{margin-top:6px;}
+  .set-foot{font-size:10.5px;color:var(--muted);line-height:1.55;margin-top:11px;font-weight:500;}
+  .set-foot b{color:#3d475d;font-weight:800;}
+
+  /* Ssamtox guide */
+  .steps{list-style:none;display:flex;flex-direction:column;gap:9px;margin-bottom:12px;}
+  .steps li{display:flex;gap:10px;align-items:flex-start;background:#f7f9fc;border:1px solid #e6ebf4;border-radius:14px;padding:10px 11px;}
+  .step-num{width:24px;height:24px;border-radius:8px;background:#141824;color:#fff;font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .steps li b{display:block;font-size:12px;font-weight:800;color:#1f2738;line-height:1.4;}
+  .steps li span.d{display:block;font-size:11px;color:var(--muted);line-height:1.5;margin-top:3px;font-weight:500;}
+  .link-btn{
+    display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;border-radius:13px;
+    background:var(--accent);color:#fff;font-size:13px;font-weight:800;text-decoration:none;
+  }
+  .link-btn:active{background:#1d4fd8;}
+
+  /* Confirm modal */
+  .cfm-backdrop{
+    position:fixed;inset:0;z-index:70;background:rgba(15,22,42,.42);
+    backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+    display:flex;align-items:center;justify-content:center;padding:22px;
+  }
+  .cfm-box{width:100%;max-width:340px;background:#fff;border-radius:22px;padding:18px 16px 14px;box-shadow:0 22px 48px rgba(15,22,42,.22);}
+  .cfm-box h3{font-size:15.5px;font-weight:800;color:#111625;margin-bottom:6px;}
+  .cfm-box p{font-size:12.5px;color:#4b566e;line-height:1.55;margin-bottom:14px;font-weight:500;}
+  .cfm-actions{display:flex;gap:8px;}
+
+  /* Toast */
+  .toast{
+    position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translate(-50%,10px);
+    z-index:80;max-width:calc(100vw - 40px);background:rgba(20,24,36,.95);color:#fff;
+    padding:11px 16px;border-radius:13px;font-size:12.5px;font-weight:700;line-height:1.45;
+    box-shadow:0 10px 26px rgba(15,22,42,.28);opacity:0;transition:opacity .18s,transform .18s;
+    pointer-events:none;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0);}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ============ HOME ============ -->
+  <section class="view" id="viewHome" aria-label="톡정리 홈">
+    <header class="appbar">
+      <div class="brand">
+        <div class="brand-mark" data-ic="brand" data-size="17"></div>
+        <div>
+          <div class="brand-name">톡정리</div>
+          <div class="brand-sub">브라우저에만 저장 · 서버 전송 없음</div>
+        </div>
+      </div>
+      <div class="icon-btns">
+        <button class="ibtn" id="btnRooms" type="button" aria-label="방 관리" title="방 관리" data-ic="edit" data-size="17"></button>
+        <button class="ibtn" id="btnHelp" type="button" aria-label="사용법 다시 보기" title="사용법" data-ic="help" data-size="17"></button>
+      </div>
+    </header>
+    <main class="body" id="homeBody">
+      <div class="rooms-row" id="roomChips"></div>
+      <div class="hero-card" id="heroCard"></div>
+      <div class="search">
+        <span class="ic" data-ic="search" data-size="16"></span>
+        <input id="searchInput" type="search" placeholder="이름, 날짜, 키워드로 바로 검색" autocomplete="off" aria-label="검색">
+        <button class="search-clear hidden" id="searchClear" type="button" aria-label="검색 지우기" data-ic="x" data-size="15"></button>
+      </div>
+      <div class="search-note hidden" id="searchNote"></div>
+      <div class="cat-grid" id="catGrid"></div>
+      <div class="empty-card hidden" id="emptyCard"></div>
+      <div class="sync-box" id="syncBox"></div>
+    </main>
+    <div class="fab-wrap">
+      <div class="fab-bar">
+        <button class="fab-item" id="btnFile" type="button"><span data-ic="file" data-size="15"></span> .txt 파일</button>
+        <button class="fab-item primary" id="btnPaste" type="button"><span data-ic="clipboard" data-size="15"></span> 복사 글 붙여넣기</button>
+        <button class="fab-item" id="btnSettings" type="button"><span data-ic="gear" data-size="15"></span> 설정</button>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
+  </section>
+
+  <!-- ============ DETAIL ============ -->
+  <section class="view hidden" id="viewDetail" aria-label="분류 상세">
+    <header class="appbar">
+      <div class="brand">
+        <button class="ibtn" id="btnBack" type="button" aria-label="홈으로" data-ic="back" data-size="17"></button>
+        <div>
+          <div class="brand-name small" id="detailTitle">모아보기</div>
+          <div class="brand-sub" id="detailSub">선택한 방 기준 자동 정리</div>
+        </div>
+      </div>
+      <button class="ibtn" id="btnCopyTop" type="button" aria-label="요약 복사" title="요약 복사" data-ic="copy" data-size="16"></button>
+    </header>
+    <main class="body" id="detailBody">
+      <div class="tab-row" id="detailTabs"></div>
+      <div class="search-note hidden" id="detailSearchNote"></div>
+      <div class="detail-list" id="detailList"></div>
+      <div class="kw-box" id="kwBox"></div>
+    </main>
+    <div class="fab-wrap">
+      <div class="fab-bar">
+        <button class="fab-item" id="btnCtxAll" type="button">원문 맥락</button>
+        <button class="fab-item primary" id="btnSummary" type="button">선택 요약 복사</button>
+        <button class="fab-item" id="btnClear" type="button">비우기</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ ONBOARDING ============ -->
+<div class="ob-backdrop hidden" id="obBackdrop">
+  <div class="ob-modal" role="dialog" aria-modal="true" aria-label="톡정리 사용법 안내">
+    <div class="ob-top">
+      <span class="ob-step" id="obStep">사용법 1 / 3</span>
+      <button class="ob-skip" id="obSkip" type="button">건너뛰기</button>
+    </div>
+    <div class="ob-track" id="obTrack">
+
+      <!-- Slide 1 -->
+      <section class="ob-slide active" data-slide="0">
+        <h2 class="ob-title">카톡을 6칸으로 자동 정리해요</h2>
+        <p class="ob-desc">카카오톡 대화를 가져오면 <b>일정·할 일·공지·링크·계좌·일반</b> 6가지로 알아서 나누고, 두 개 이상 방에서 겹치는 대화는 빨간 테두리로 강조해요.</p>
+        <div class="flow-card">
+          <div class="flow-step">
+            <span class="flow-ico" data-ic="file" data-size="16"></span>
+            <div><b>.txt 내보내기</b> 또는 <b>복사 글 붙여넣기</b><span class="d">카카오톡 대화 내보내기 파일이나 복사한 글</span></div>
+          </div>
+          <div class="flow-arrow" data-ic="chevD" data-size="14"></div>
+          <div class="flow-step">
+            <span class="flow-ico" data-ic="board" data-size="16"></span>
+            <div><b>6종 자동 분류</b><span class="d">일정·할 일·공지·링크·계좌·일반</span></div>
+          </div>
+          <div class="flow-arrow" data-ic="chevD" data-size="14"></div>
+          <div class="flow-step">
+            <span class="flow-ico" data-ic="check" data-size="16"></span>
+            <div><b>한눈에 확인 · 요약 복사</b><span class="d">중복 강조 · 체크 완료 · 원문 맥락</span></div>
+          </div>
+        </div>
+        <div class="info-box">
+          <div class="info-head"><span data-ic="bell" data-size="14"></span> 쌤톡스로 자동 모으기</div>
+          <p>폰에서 새 글이 올 때마다 자동으로 모으려면 무료 앱 <b>쌤톡스</b>를 먼저 설치해야 해요. (쌤톡스가 알림을 모아 주면, 복사해 톡정리에 붙여 넣어 6칸으로 정리해요.)</p>
+          <a class="ob-link" href="https://ssamtox.xn--9y2br3k43n.kr">쌤톡스 공식 페이지 열기 <span data-ic="external" data-size="13"></span></a>
+        </div>
+        <p class="ob-note">웹 브라우저는 OS 보안상 카톡 알림 자동 수집이 안 돼요. <b>.txt</b>/복사 글로 가져오며, <b>+ 방 추가</b>한 방도 6칸 자동 분류에 똑같이 들어가요.</p>
+      </section>
+
+      <!-- Slide 2 -->
+      <section class="ob-slide" data-slide="1">
+        <h2 class="ob-title">6칸 분류 보드로 한눈에</h2>
+        <p class="ob-desc">홈 화면에서 6가지 종류의 개수를 한눈에 보고, 카드를 누르면 해당 대화만 모아 볼 수 있어요.</p>
+        <div class="ob-grid6" id="obGrid6"></div>
+        <ul class="ob-list">
+          <li><span class="li-ico" data-ic="check" data-size="14"></span><span><b>중복 강조</b> 서로 다른 방에서 핵심 토큰이 겹치면 빨간 테두리와 <b>N개 방 중복</b> 배지가 붙어요.</span></li>
+          <li><span class="li-ico" data-ic="check" data-size="14"></span><span><b>내 중요 키워드 규칙</b> 키워드를 더하거나 빼면 6종 분류가 즉시 다시 바뀌어요.</span></li>
+          <li><span class="li-ico" data-ic="check" data-size="14"></span><span><b>체크 완료 · 원문 맥락</b> 처리한 항목은 체크하고, 앞뒤 대화를 펼쳐 확인해요.</span></li>
+          <li><span class="li-ico" data-ic="check" data-size="14"></span><span><b>선택 요약 복사</b> 체크했거나 보고 있는 항목을 요약 글로 복사해요.</span></li>
+        </ul>
+        <p class="ob-note">방을 누르면 그 방만, 카드를 누르면 그 분류만 모아 볼 수 있어요. 모든 대화는 이 브라우저 안에서만 처리되고 서버로 보내지 않아요.</p>
+      </section>
+
+      <!-- Slide 3 -->
+      <section class="ob-slide" data-slide="2">
+        <h2 class="ob-title">내 조와 방을 선택해 시작해요</h2>
+        <p class="ob-desc"><b>A·B·C·D조</b> 중 내 조를 고르고(단일·복수 선택), 사용할 방을 켜 주세요. 처음엔 고정 없이 선택 전 상태예요.</p>
+        <div class="ob-label">내 조 선택 (단일 · 복수)</div>
+        <div class="team-grid" id="obTeams"></div>
+        <div class="ob-label">사용할 방 카테고리 <span class="ob-label-sub" id="obRoomHint"></span></div>
+        <div class="preset-list" id="obRooms"></div>
+        <div class="ob-add-row">
+          <input id="obAddName" class="fake-in" maxlength="20" placeholder="필요 시 직접 방 추가" aria-label="새 방 이름">
+          <button id="obAddBtn" class="fake-add" type="button">+ 추가</button>
+        </div>
+        <div class="ob-err hidden" id="obAddErr"></div>
+      </section>
+    </div>
+    <div class="ob-foot">
+      <div class="ob-dots" id="obDots"></div>
+      <div class="ob-actions">
+        <button class="ob-prev hidden" id="obPrev" type="button">이전</button>
+        <button class="ob-btn" id="obCta" type="button">다음</button>
+      </div>
+      <label class="ob-check">
+        <input type="checkbox" id="obHideChk">
+        <span class="chk-ui" data-ic="check" data-size="12"></span>
+        <span>다음부터 다시 보지 않기</span>
+      </label>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PASTE / FILE SHEET ============ -->
+<div class="sheet-backdrop hidden" id="sheetPasteBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pasteTitle">
+    <div class="sheet-head">
+      <h3 id="pasteTitle">복사 글 붙여넣기</h3>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="닫기" data-ic="x" data-size="17"></button>
+    </div>
+    <p class="sheet-desc" id="pasteDesc">카카오톡 대화를 복사해서 붙여넣으면 6종으로 자동 분류해요.</p>
+    <div class="file-info hidden" id="fileInfo"></div>
+    <textarea id="pasteInput" class="paste-area" rows="5" placeholder="예)&#10;[담당자] [오전 9:12] 내일 오전 10시 회의 자료 확인 부탁드립니다.&#10;2026. 12. 22. 오후 2:30, 행정실 : 토요일 면회 일정 변경 안내드립니다."></textarea>
+    <div class="field">
+      <label class="field-label" for="pasteRoom">어느 방 대화인가요?</label>
+      <div class="select-wrap">
+        <select id="pasteRoom" class="select"></select>
+        <span class="select-chev" data-ic="chevD" data-size="16"></span>
+      </div>
+    </div>
+    <div class="err hidden" id="pasteErr"></div>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="btnSample" type="button">샘플 대화로 바로 체험</button>
+      <button class="btn-dark" id="btnPasteGo" type="button">분류 시작</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ROOM MANAGER SHEET ============ -->
+<div class="sheet-backdrop hidden" id="sheetRoomsBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="roomsTitle">
+    <div class="sheet-head">
+      <h3 id="roomsTitle">방 관리</h3>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="닫기" data-ic="x" data-size="17"></button>
+    </div>
+    <p class="sheet-desc">기본 5개 방과 직접 추가한 방 모두 상단 필터 칩, .txt·붙여넣기 대상 방, 6종 분류, 중복 강조, 키워드 규칙, 체크, 요약 복사, 저장에 똑같이 쓰여요.</p>
+    <div class="room-list" id="roomList"></div>
+    <div class="add-box">
+      <div class="field-label">+ 방 추가 <span class="field-sub">(상단 칩과 가져오기 방 목록에 바로 추가)</span></div>
+      <input id="newRoomName" class="text-input" maxlength="20" placeholder="새 카톡방 이름">
+      <div class="swatches" id="newRoomSwatches"></div>
+      <button class="btn-dark full" id="btnAddRoom" type="button">방 추가</button>
+      <div class="err hidden" id="addRoomErr"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SETTINGS SHEET ============ -->
+<div class="sheet-backdrop hidden" id="sheetSettingsBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet-head">
+      <h3 id="settingsTitle">설정</h3>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="닫기" data-ic="x" data-size="17"></button>
+    </div>
+    <div class="set-section">
+      <div class="set-title">내 조 선택 <span class="field-sub">단일 · 복수 선택</span></div>
+      <div class="team-grid" id="setTeams"></div>
+      <p class="set-hint">1번 방 이름이 <b>New Age A조</b>처럼 자동으로 바뀌어요.</p>
+    </div>
+    <div class="set-section">
+      <div class="set-title">5번 방 조 선택 <span class="field-sub">조별 생활지도원</span></div>
+      <div class="select-wrap">
+        <select id="setTeam5" class="select"></select>
+        <span class="select-chev" data-ic="chevD" data-size="16"></span>
+      </div>
+      <p class="set-hint" id="setTeam5Hint"></p>
+    </div>
+    <div class="set-section">
+      <div class="set-title">내 중요 키워드 규칙</div>
+      <div class="kw-list" id="setKwList"></div>
+      <div class="kw-add-row">
+        <input id="setKwInput" class="text-input sm" maxlength="16" placeholder="중요 키워드 입력 (예: 마감)">
+        <button id="setKwAdd" class="btn-soft sm" type="button">추가</button>
+      </div>
+      <p class="set-hint">포함된 대화는 노랗게 표시되고 공지·중요 분류에 반영돼요.</p>
+    </div>
+    <div class="set-section">
+      <div class="set-title">방 관리</div>
+      <button class="btn-soft full" id="btnOpenRoomsFromSettings" type="button">방 추가 · 수정 · 색상 · 삭제</button>
+    </div>
+    <div class="set-section">
+      <button class="btn-soft full" id="btnReopenOb" type="button">사용법 다시 보기</button>
+      <button class="btn-danger-soft full" id="btnClearAll" type="button">전체 대화 비우기</button>
+    </div>
+    <p class="set-foot">이 앱은 이 브라우저 안에서만 동작하고 서버로 아무것도 보내지 않아요. 저장 위치: 이 기기의 브라우저 저장소(localStorage).</p>
+  </div>
+</div>
+
+<!-- ============ SSAMTOX GUIDE SHEET ============ -->
+<div class="sheet-backdrop hidden" id="sheetSsamtoxBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ssamTitle">
+    <div class="sheet-head">
+      <h3 id="ssamTitle">쌤톡스 안내</h3>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="닫기" data-ic="x" data-size="17"></button>
+    </div>
+    <p class="sheet-desc">안드로이드 전용 무료 앱 · 카톡 알림을 모아 주는 앱이에요.</p>
+    <ol class="steps">
+      <li><span class="step-num">1</span><div><b>공식 페이지에서 쌤톡스 설치</b><span class="d">안드로이드 전용 무료 앱이에요.</span></div></li>
+      <li><span class="step-num">2</span><div><b>알림 접근 권한 허용 &amp; 수집할 카톡방 알림 켜기</b><span class="d">조용히 쓰려면 쌤톡스 '모아서 알림' + '소리 끄기'를 설정하세요.</span></div></li>
+      <li><span class="step-num">3</span><div><b>쌤톡스에 모인 글을 복사해 톡정리 '복사 글 붙여넣기'로 6종 분류</b><span class="d">방을 고르고 붙여넣으면 일정·할 일·공지·링크·계좌·일반으로 나뉘어요.</span></div></li>
+    </ol>
+    <a class="link-btn" href="https://ssamtox.xn--9y2br3k43n.kr">쌤톡스 공식 페이지 열기 <span data-ic="external" data-size="15"></span></a>
+    <p class="set-foot">웹 브라우저는 OS 보안상 카톡 알림 자동 수집이 안 돼요. <b>.txt</b>/복사 글로 가져오며, <b>+ 방 추가</b>한 방도 6칸 자동 분류에 똑같이 들어가요.</p>
+  </div>
+</div>
+
+<!-- ============ COPY FALLBACK SHEET ============ -->
+<div class="sheet-backdrop hidden" id="sheetCopyBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="copyTitle">
+    <div class="sheet-head">
+      <h3 id="copyTitle">요약 복사</h3>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="닫기" data-ic="x" data-size="17"></button>
+    </div>
+    <p class="sheet-desc">아래 글을 길게 눌러 전체 선택 후 복사해 주세요.</p>
+    <textarea id="copyFallbackText" class="paste-area" rows="9" readonly></textarea>
+    <div class="sheet-actions">
+      <button class="btn-dark full" id="btnCopyFallbackSelect" type="button">전체 선택</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CONFIRM MODAL ============ -->
+<div class="cfm-backdrop hidden" id="cfmBackdrop">
+  <div class="cfm-box" role="alertdialog" aria-modal="true" aria-labelledby="cfmTitle">
+    <h3 id="cfmTitle">확인</h3>
+    <p id="cfmDesc"></p>
+    <div class="cfm-actions">
+      <button class="btn-soft" id="cfmCancel" type="button">취소</button>
+      <button class="btn-danger" id="cfmOk" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= Icons (1.85px monoline SVG) ================= */
+  var ICONS = {
+    brand:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+    edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+    help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+    search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+    x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+    file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+    clipboard:'<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
+    gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+    back:'<polyline points="15 18 9 12 15 6"/>',
+    copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    chevD:'<polyline points="6 9 12 15 18 9"/>',
+    plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    check:'<polyline points="20 6 9 17 4 12"/>',
+    square:'<rect x="3" y="3" width="18" height="18" rx="4"/>',
+    cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    checkSq:'<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+    bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+    link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    card:'<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',
+    chat:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    monitor:'<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>',
+    trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+    external:'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+    board:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    message:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/>',
+    layers:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+    info:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+    play:'<polygon points="5 3 19 12 5 21 5 3"/>'
+  };
+
+  function ic(name, size, sw){
+    size = size || 18; sw = sw || 1.85;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || '') + '</svg>';
+  }
+  function paintStaticIcons(root){
+    (root || document).querySelectorAll('[data-ic]').forEach(function(el){
+      var sz = Number(el.dataset.size || 18);
+      var sw = el.classList.contains('chk-ui') ? 3 : 1.85;
+      el.innerHTML = ic(el.dataset.ic, sz, sw);
+    });
+  }
+
+  /* ================= Constants & Storage keys ================= */
+  var KEYS = {
+    ob: 'talksort_onboarding_hide_v1',
+    groups: 'talksort_groups_v1',
+    rooms: 'talksort_rooms_v1',
+    kw: 'talksort_keywords_v1',
+    msgs: 'talksort_messages_v1',
+    checked: 'talksort_checked_v1'
+  };
+  var TEAMS = ['A조', 'B조', 'C조', 'D조'];
+  var COLORS = ['#2563eb', '#059669', '#dc2626', '#7c3aed', '#d97706', '#0891b2', '#db2777', '#475569'];
+  var TYPES = [
+    { id:'sched',  name:'일정 · 약속', short:'일정',   icon:'cal',      color:'#2563eb', bg:'#eff6ff' },
+    { id:'todo',   name:'할 일 · 요청', short:'할 일',  icon:'checkSq',  color:'#dc2626', bg:'#fef2f2' },
+    { id:'notice', name:'공지 · 중요', short:'공지',   icon:'bell',     color:'#b45309', bg:'#fffbeb' },
+    { id:'link',   name:'링크 · 자료', short:'링크',   icon:'link',     color:'#6d28d9', bg:'#f5f3ff' },
+    { id:'money',  name:'계좌 · 금액', short:'계좌',   icon:'card',     color:'#047857', bg:'#ecfdf5' },
+    { id:'chat',   name:'일반 대화',   short:'일반',   icon:'chat',     color:'#475569', bg:'#f1f5f9' }
+  ];
+  var TYPE_BY_ID = {};
+  TYPES.forEach(function(t){ TYPE_BY_ID[t.id] = t; });
+
+  /* ================= Sample conversation (no person names) ================= */
+  var SAMPLE_MSGS = [
+    { id:'s01', roomId:'newage', sender:'담당자', date:'2026-12-22', time:'오전 8:40', order:1, source:'sample', text:'오늘 오후 2시 30분 일정 변경됐습니다. 참석 가능 여부 회신 부탁드립니다.' },
+    { id:'s02', roomId:'allwork', sender:'행정실', date:'2026-12-22', time:'오전 8:35', order:2, source:'sample', text:'오늘 오후 2시 30분 일정 변경됐습니다. 참석 가능 여부 회신 부탁드립니다.' },
+    { id:'s03', roomId:'allwork', sender:'행정실', date:'2026-12-22', time:'오전 8:30', order:3, source:'sample', text:'[공지] 겨울방학 프로그램 일정표 공유합니다. 필독 부탁드립니다. 변경 사항은 마감 전까지 반영해 주세요.' },
+    { id:'s04', roomId:'allwork', sender:'총무', date:'2026-12-21', time:'오후 1:15', order:4, source:'sample', text:'송년회 회비 20,000원 정산 안내드립니다. 카카오뱅크 계좌 1234-5678로 입금 부탁드립니다.' },
+    { id:'s05', roomId:'allwork', sender:'행정실', date:'2026-12-21', time:'오전 11:00', order:5, source:'sample', text:'[긴급] 내일 오전 9시 출석부 제출 마감입니다. 반드시 확인해 주세요.' },
+    { id:'s06', roomId:'allwork', sender:'행정실', date:'2026-12-21', time:'오후 3:00', order:6, source:'sample', text:'법원 제출 서류 양식 문서 첨부했습니다. 파일 확인 후 제출 부탁합니다.' },
+    { id:'s07', roomId:'allwork', sender:'행정실', date:'2026-12-22', time:'오전 9:20', order:7, source:'sample', text:'안녕하세요. 오늘도 좋은 하루 보내세요.' },
+    { id:'s08', roomId:'visit', sender:'면회담당', date:'2026-12-22', time:'오전 8:45', order:8, source:'sample', text:'이번 주 토요일 면회 일정표 공유합니다. 마감 전까지 빠진 항목 체크해 주세요.' },
+    { id:'s09', roomId:'visit', sender:'면회담당', date:'2026-12-21', time:'오후 6:40', order:9, source:'sample', text:'면회 신청서 양식 파일 첨부했습니다. 사진 파일은 이름 확인 후 제출해 주세요.' },
+    { id:'s10', roomId:'visit', sender:'면회담당', date:'2026-12-21', time:'오후 7:00', order:10, source:'sample', text:'면회비 5,000원 영수증 정산 계좌 안내드립니다. 신한은행 입금 확인 부탁드립니다.' },
+    { id:'s11', roomId:'visit', sender:'면회담당', date:'2026-12-21', time:'오후 7:20', order:11, source:'sample', text:'면회 예약은 하루 전까지 전화로 부탁드립니다. 오전 10시부터 오후 5시까지 가능해요.' },
+    { id:'s12', roomId:'newage', sender:'담당자', date:'2026-12-22', time:'오전 8:52', order:12, source:'sample', text:'겨울 캠프 준비물 목록 확인해 주세요. 체크 후 마감 전까지 제출 부탁합니다.' },
+    { id:'s13', roomId:'newage', sender:'팀장', date:'2026-12-21', time:'오후 7:10', order:13, source:'sample', text:'이번 주 토요일 면회 일정 장소 지도 링크 보냈어요. 확인 부탁합니다. https://map.example.com/visit' },
+    { id:'s14', roomId:'newage', sender:'담당자', date:'2026-12-22', time:'오전 9:05', order:14, source:'sample', text:'다음 주 월요일 오전 10시 회의 자료 첨부파일 올렸습니다. 확인 부탁드려요.' },
+    { id:'s15', roomId:'newage', sender:'담당자', date:'2026-12-21', time:'오후 5:02', order:15, source:'sample', text:'12월 회비 정산 완료했습니다. 국민은행 계좌로 30,000원 입금 확인 부탁드립니다.' },
+    { id:'s16', roomId:'newage', sender:'행정', date:'2026-12-21', time:'오후 4:20', order:16, source:'sample', text:'수고 많으셨어요! 오늘 날씨가 많이 추워졌네요. 따뜻하게 입고 다니세요.' },
+    { id:'s17', roomId:'guide', sender:'생활지도원', date:'2026-12-22', time:'오전 7:10', order:17, source:'sample', text:'오늘 아침 출석 체크 완료했습니다. 특이사항 없이 모두 양호합니다.' },
+    { id:'s18', roomId:'guide', sender:'생활지도원', date:'2026-12-21', time:'오후 9:15', order:18, source:'sample', text:'야간 점호 후 생활관 상태 확인했습니다. 별다른 문제 없어요.' },
+    { id:'s19', roomId:'guide', sender:'생활지도원', date:'2026-12-21', time:'오후 10:00', order:19, source:'sample', text:'내일 오전 8시 30분 등원 준비 도와주시면 감사하겠습니다. 준비물 챙겨 주세요.' },
+    { id:'s20', roomId:'guide', sender:'생활지도원', date:'2026-12-22', time:'오전 7:20', order:20, source:'sample', text:'일정 변경 안내드립니다. 오전 일정은 오후 1시로 변경되었습니다.' },
+    { id:'s21', roomId:'teamguide', sender:'생활지도원', date:'2026-12-22', time:'오전 7:30', order:21, source:'sample', text:'A조 오늘 오전 9시 출석부 확인 부탁합니다. 출석 체크 후 회신 주세요.' },
+    { id:'s22', roomId:'teamguide', sender:'생활지도원', date:'2026-12-21', time:'오후 8:20', order:22, source:'sample', text:'A조 생활관 정리 상태 사진 첨부합니다. 파일 확인 부탁드려요.' },
+    { id:'s23', roomId:'teamguide', sender:'생활지도원', date:'2026-12-22', time:'오전 8:10', order:23, source:'sample', text:'오늘 A조 점심 배식 당번 확인했습니다.' }
+  ];
+
+  /* ================= Defaults ================= */
+  function defaultRooms(){
+    return [
+      { id:'newage',    kind:'newage',    name:'New Age',   color:'#2563eb', on:true },
+      { id:'allwork',   kind:'fixed',     name:'전체 업무',  color:'#059669', on:true },
+      { id:'visit',     kind:'fixed',     name:'면회관리',   color:'#dc2626', on:true },
+      { id:'guide',     kind:'fixed',     name:'생활지도원', color:'#7c3aed', on:true },
+      { id:'teamguide', kind:'teamguide', name:'생활지도원', color:'#d97706', on:true, group:'' }
+    ];
+  }
+  var DEFAULT_KEYWORDS = ['마감', '회신', '준비물', '정산', '일정'];
+
+  /* ================= Safe storage ================= */
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k, v){ try{ localStorage.setItem(k, v); return true; }catch(e){ return false; } }
+  function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+  function loadGroups(){
+    var raw = lsGet(KEYS.groups);
+    if(raw !== null){ try{ var a = JSON.parse(raw); if(Array.isArray(a)) return a.filter(function(t){ return TEAMS.indexOf(t) >= 0; }); }catch(e){} }
+    return [];
+  }
+  function loadRooms(){
+    var raw = lsGet(KEYS.rooms);
+    if(raw !== null){
+      try{
+        var a = JSON.parse(raw);
+        if(Array.isArray(a) && a.length){
+          var defaults = defaultRooms();
+          return a.filter(function(r){ return r && r.id; }).map(function(r){
+            var d = defaults.filter(function(x){ return x.id === r.id; })[0];
+            return {
+              id: r.id,
+              kind: r.kind || (d ? d.kind : 'custom'),
+              name: r.name || (d ? d.name : '방'),
+              color: r.color || (d ? d.color : COLORS[0]),
+              on: r.on !== false,
+              group: TEAMS.indexOf(r.group) >= 0 ? r.group : ''
+            };
+          });
+        }
+      }catch(e){}
+    }
+    return defaultRooms();
+  }
+  function loadKeywords(){
+    var raw = lsGet(KEYS.kw);
+    if(raw !== null){ try{ var a = JSON.parse(raw); if(Array.isArray(a)) return a.filter(function(k){ return typeof k === 'string' && k.trim(); }); }catch(e){} }
+    return DEFAULT_KEYWORDS.slice();
+  }
+  function loadMessages(){
+    var raw = lsGet(KEYS.msgs);
+    if(raw !== null){ try{ var a = JSON.parse(raw); if(Array.isArray(a)) return a; }catch(e){} }
+    return SAMPLE_MSGS.map(function(m){ return Object.assign({}, m); });
+  }
+  function loadChecked(){
+    var raw = lsGet(KEYS.checked);
+    if(raw !== null){ try{ var o = JSON.parse(raw); if(o && typeof o === 'object') return o; }catch(e){} }
+    return {};
+  }
+
+  var state = {
+    groups: loadGroups(),
+    rooms: loadRooms(),
+    keywords: loadKeywords(),
+    messages: loadMessages(),
+    checked: loadChecked(),
+    activeRoom: 'all',
+    search: '',
+    view: 'home',
+    detailType: null,
+    ctxOpen: {},
+    kwEditing: false,
+    obSlide: 0,
+    sheetMode: 'paste',
+    pendingFile: null,
+    targetRoom: '',
+    newRoomColor: COLORS[3],
+    roomEditId: null,
+    colorEditId: null
+  };
+  var result = { cls:{}, kwHits:{}, dup:{} };
+
+  /* ================= DOM refs ================= */
+  var $ = function(id){ return document.getElementById(id); };
+  var els = {};
+  function grabEls(){
+    ['viewHome','viewDetail','homeBody','detailBody','roomChips','heroCard','searchInput','searchClear','searchNote','catGrid','emptyCard','syncBox',
+     'detailTitle','detailSub','detailTabs','detailSearchNote','detailList','kwBox',
+     'btnRooms','btnHelp','btnFile','btnPaste','btnSettings','fileInput','btnBack','btnCopyTop','btnCtxAll','btnSummary','btnClear',
+     'obBackdrop','obStep','obSkip','obTrack','obDots','obCta','obHideChk','obTeams','obRooms','obRoomHint','obAddName','obAddBtn','obAddErr','obGrid6',
+     'pasteTitle','pasteDesc','pasteInput','fileInfo','pasteRoom','pasteErr','btnSample','btnPasteGo',
+     'roomList','newRoomName','newRoomSwatches','btnAddRoom','addRoomErr',
+     'setTeams','setTeam5','setTeam5Hint','setKwList','setKwInput','setKwAdd','btnOpenRoomsFromSettings','btnReopenOb','btnClearAll',
+     'copyFallbackText','btnCopyFallbackSelect','cfmBackdrop','cfmTitle','cfmDesc','cfmOk','cfmCancel','toast'
+    ].forEach(function(id){ els[id] = $(id); });
+  }
+
+  /* ================= Save helpers ================= */
+  function saveGroups(){ lsSet(KEYS.groups, JSON.stringify(state.groups)); }
+  function saveRooms(){ lsSet(KEYS.rooms, JSON.stringify(state.rooms)); }
+  function saveKeywords(){ lsSet(KEYS.kw, JSON.stringify(state.keywords)); }
+  function saveChecked(){ lsSet(KEYS.checked, JSON.stringify(state.checked)); }
+  function persistMessages(){ lsSet(KEYS.msgs, JSON.stringify(state.messages)); }
+
+  /* ================= Utility ================= */
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
+    });
+  }
+  function pad2(n){ return String(n).padStart(2, '0'); }
+  function todayStr(){ var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function curYear(){ return new Date().getFullYear(); }
+  function dateKo(d){
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+    if(!m) return d || '';
+    return m[1] + '. ' + Number(m[2]) + '. ' + Number(m[3]) + '.';
+  }
+  function weekdayKo(d){
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+    if(!m) return '';
+    var dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()] + '요일';
+  }
+  function teamLabel(groups){
+    if(!groups || !groups.length) return '';
+    return groups.map(function(g){ return g.replace('조', ''); }).join('·') + '조';
+  }
+  function roomById(id){ return state.rooms.filter(function(r){ return r.id === id; })[0] || null; }
+  function roomLabel(r, groups){
+    if(!r) return '삭제된 방';
+    if(r.kind === 'newage'){ var t = teamLabel(groups); return t ? ('New Age ' + t) : 'New Age'; }
+    if(r.kind === 'teamguide'){ var g = (r.group || teamLabel(groups)); return g ? (g + ' 생활지도원') : '조별 생활지도원'; }
+    return r.name;
+  }
+  function roomLabelById(id){ return roomLabel(roomById(id), state.groups); }
+  function isRoomOn(m){ var r = roomById(m.roomId); return !r || r.on !== false; }
+  function toMinutes(t){
+    var m = /^(오전|오후)?\s*(\d{1,2}):(\d{2})/.exec(String(t || '').trim());
+    if(!m) return 0;
+    var h = Number(m[2]), ap = m[1];
+    if(ap === '오전' && h === 12) h = 0;
+    if(ap === '오후' && h < 12) h += 12;
+    return h * 60 + Number(m[3]);
+  }
+  function sortKey(m){
+    return (m.date || '') + ' ' + String(toMinutes(m.time)).padStart(4, '0') + ' ' + String(m.order || 0).padStart(4, '0');
+  }
+  function sortedMessages(list){ return list.slice().sort(function(a, b){ return sortKey(b).localeCompare(sortKey(a)); }); }
+  function msgKey(m){ return [m.roomId, m.date, m.time, m.sender, m.text].join('|'); }
+
+  /* ================= Toast ================= */
+  var toastTimer = null;
+  function toast(msg){
+    var t = els.toast;
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    requestAnimationFrame(function(){ t.classList.add('show'); });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){ t.classList.add('hidden'); }, 200); }, 2400);
+  }
+
+  /* ================= Classification engine ================= */
+  var RULES = {
+    sched: [
+      { re: /(?:오전|오후)\s*\d{1,2}\s*(?::\s*\d{2}|시)/g, w: 2.6 },
+      { re: /\d{1,2}\s*:\s*\d{2}/g, w: 2.0 },
+      { re: /\d{1,2}\s*월\s*\d{1,2}\s*일/g, w: 2.0 },
+      { re: /\d{1,2}\s*시(?:\s*\d{1,2}\s*분|\s*반)?/g, w: 1.5 },
+      { re: /(?:월|화|수|목|금|토|일)요일/g, w: 1.5 },
+      { re: /(?:내일|모레|오늘|이번\s*주|다음\s*주|주말|하루\s*전)/g, w: 1.0 },
+      { re: /(?:일정|약속|회의|출석|캠프|미팅|예약|방문|장소|모임|일정표|당번|등원)/g, w: 1.4 }
+    ],
+    todo: [
+      { re: /(?:부탁드립니다|부탁합니다|부탁드려요|부탁해요|부탁)/g, w: 2.0 },
+      { re: /(?:해\s*주세요|해\s*줘요?|해\s*주시면|주시면|주세요|줘요)/g, w: 1.8 },
+      { re: /(?:제출|회신|반영|검토|요청|전달)/g, w: 1.4 },
+      { re: /체크\s*(?:해|후|해\s*주|부탁)?/g, w: 1.2 },
+      { re: /(?:확인\s*(?:부탁|해\s*주|해\s*줘|하세요|바랍|필요|후)|확인해\s*주|확인해\s*줘)/g, w: 1.4 },
+      { re: /(?:챙겨|알려\s*주|바랍니다|필요합니다|도와\s*주)/g, w: 1.4 },
+      { re: /(?:준비물|목록|항목)/g, w: 1.0 }
+    ],
+    notice: [
+      { re: /(?:공지|필독|긴급|중요|반드시|필수|주의|취소|마감)/g, w: 1.8 },
+      { re: /(?:안내드립니다|안내\s*드|알림|참고|공유합니다)/g, w: 1.2 },
+      { re: /(?:변경|수정|연기)/g, w: 1.5 }
+    ],
+    link: [
+      { re: /https?:\/\/\S+|www\.\S+/g, w: 3.0 },
+      { re: /(?:첨부|파일|사진|지도|문서|링크|이미지|pdf|드라이브|양식)/gi, w: 1.4 }
+    ],
+    money: [
+      { re: /\d[\d,]*\s*(?:원|만\s*원)/g, w: 2.4 },
+      { re: /(?:입금|계좌|정산|회비|비용|영수증|송금|결제|금액|청구|은행|뱅크)/g, w: 1.4 }
+    ]
+  };
+  var TYPE_ORDER = ['sched', 'todo', 'notice', 'link', 'money'];
+
+  function classifyText(text, keywords){
+    var t = String(text || '');
+    var scores = { sched:0, todo:0, notice:0, link:0, money:0 };
+    TYPE_ORDER.forEach(function(tp){
+      RULES[tp].forEach(function(rule){
+        var m = t.match(rule.re);
+        if(m && m.length){ scores[tp] += rule.w * Math.min(m.length, 2); }
+      });
+    });
+    var hits = [];
+    (keywords || []).forEach(function(k){
+      if(!k) return;
+      var idx = t.toLowerCase().indexOf(k.toLowerCase());
+      if(idx >= 0) hits.push(k);
+    });
+    if(hits.length) scores.notice += 0.8;
+    var top = null, topScore = 0;
+    TYPE_ORDER.forEach(function(tp){
+      if(scores[tp] > topScore){ topScore = scores[tp]; top = tp; }
+    });
+    var primary = 'chat', extra = [];
+    if(top && topScore >= 1.8){
+      primary = top;
+      var cands = TYPE_ORDER.filter(function(tp){ return tp !== primary && scores[tp] >= 2.0 && scores[tp] >= topScore * 0.45; })
+        .sort(function(a, b){ return scores[b] - scores[a]; });
+      if(cands.length) extra = [cands[0]];
+    }
+    return { cls: { primary: primary, extra: extra, scores: scores }, hits: hits };
+  }
+
+  /* -------- duplicate emphasis tokens -------- */
+  var STOP = {};
+  ['확인','확인해','부탁','부탁드립니다','부탁합니다','부탁해요','부탁드려요','오늘','내일','모레','이번','다음','때','것','수','등','및','중','후','전','전까지','주','분','시','조','방','좀','잘','더','제','저','우리','저희','그리고','그런데','그래서','매우','정말','아주','다시','한번','모두','각','위','관련','사항','올렸','보냈','빠진','좋','하루','많이','모인','보내','드리','있','없','하','되','된','될','한','할','같','이런','그런','저런','여기','거기','지금','아침','점심','저녁','날씨','수고','감사','안녕','안녕하','가능','여부','안내','공유','완료','참석','정리','상태','특이','별다른','문제','호','매','년','월','일','경우','부분','내용','말씀','챙겨','올려','주시','주셔','주세','주세요','주시면','해주','해줘','하게','함께','그냥','조금','너무','그것','이것','저것','어떤','무슨','누가','언제','어디','A조','B조','C조','D조','선생님','선생','담당','담당자','행정','행정실','팀장','총무','면회담당','생활지도원','도와주시면','감사하겠','변경되','없어요','없이','양호','많으셨','추워졌','따뜻하게','입고','다니','좋은','이름','배식','당번','특이사항'].forEach(function(w){ STOP[w] = true; });
+  var SUFFIX_VERB = ['되었습니다','해졌습니다','어졌습니다','아졌습니다','했습니다','합니다','됩니다','됐습니다','었습니다','았습니다','였습니다','입니다','습니다','했어요','였어요','했어','해요','어요','아요','네요','세요','드립니다','드려요','드려','해','한','된','될','하는','되는','있는','없는'];
+  var BIGRAM_STOP = { '일정 변경':1, '출석 체크':1, '첨부 파일':1, '파일 첨부':1, '변경 회신':1, '파일 제출':1 };
+  var SUFFIX_PART = ['에서','에게','으로','까지','부터','처럼','보다','은','는','이','가','을','를','의','에','로','와','과','도','만'];
+  function stemWord(w){
+    var s = w;
+    for(var i = 0; i < SUFFIX_VERB.length; i++){
+      var suf = SUFFIX_VERB[i];
+      if(s.length - suf.length >= 2 && s.slice(-suf.length) === suf){ s = s.slice(0, -suf.length); break; }
+    }
+    for(var j = 0; j < SUFFIX_PART.length; j++){
+      var p = SUFFIX_PART[j];
+      if(s.length - p.length >= 2 && s.slice(-p.length) === p){ s = s.slice(0, -p.length); break; }
+    }
+    return s;
+  }
+  var TIME_RE = /^(?:오전|오후|오늘|내일|모레|이번|다음|주말|하루|월요일|화요일|수요일|목요일|금요일|토요일|일요일)$/;
+  function isTimeTok(t){
+    if(/\d/.test(t)) return true;
+    if(TIME_RE.test(t)) return true;
+    return false;
+  }
+  function tokenize(text){
+    var cleaned = String(text || '').replace(/https?:\/\/\S+/g, ' ');
+    var re = /(?:[0-9][0-9,]*\s*(?:시|분|월|일|년|원|만원))|(?:[가-힣]{2,})/g;
+    var tokens = [];
+    var m;
+    while((m = re.exec(cleaned))){
+      var raw = m[0];
+      var tok;
+      if(/^[0-9]/.test(raw)){
+        tok = raw.replace(/\s+/g, '');
+      } else {
+        tok = stemWord(raw);
+      }
+      if(!tok || tok.length < 2) continue;
+      if(STOP[tok] || STOP[raw]) continue;
+      if(TIME_RE.test(tok)) { /* keep weekday/time words like 토요일, 오전 */ }
+      tokens.push(tok);
+    }
+    var bigrams = [];
+    for(var i = 0; i < tokens.length - 1; i++){
+      var a = tokens[i], b = tokens[i + 1];
+      if(a === b) continue;
+      bigrams.push(a + ' ' + b);
+    }
+    var longToks = tokens.filter(function(t){ return t.length >= 3 && !isTimeTok(t); });
+    return { tokens: tokens, bigrams: bigrams, longToks: longToks };
+  }
+
+  function computeDups(msgs){
+    var n = msgs.length;
+    var parent = [];
+    for(var i = 0; i < n; i++) parent[i] = i;
+    function find(x){ while(parent[x] !== x){ parent[x] = parent[parent[x]]; x = parent[x]; } return x; }
+    function union(a, b){ var ra = find(a), rb = find(b); if(ra !== rb) parent[rb] = ra; }
+    var toks = msgs.map(function(m){ return tokenize(m.text); });
+
+    // shared strong bigrams (at least one non-time token)
+    var bmap = {};
+    toks.forEach(function(tk, idx){
+      var seen = {};
+      tk.bigrams.forEach(function(b){
+        if(seen[b]) return; seen[b] = 1;
+        if(BIGRAM_STOP[b]) return;
+        var parts = b.split(' ');
+        if(isTimeTok(parts[0]) && isTimeTok(parts[1])) return;
+        (bmap[b] = bmap[b] || []).push(idx);
+      });
+    });
+    Object.keys(bmap).forEach(function(b){
+      var list = bmap[b];
+      if(list.length > 1 && list.length <= 120){
+        for(var k = 1; k < list.length; k++) union(list[0], list[k]);
+      }
+    });
+
+    // two shared long content tokens
+    var tmap = {};
+    toks.forEach(function(tk, idx){
+      var seen = {};
+      tk.longToks.forEach(function(t){
+        if(seen[t]) return; seen[t] = 1;
+        (tmap[t] = tmap[t] || []).push(idx);
+      });
+    });
+    var pairCount = {};
+    Object.keys(tmap).forEach(function(t){
+      var list = tmap[t];
+      if(list.length <= 1 || list.length > 120) return;
+      for(var a = 0; a < list.length; a++){
+        for(var b = a + 1; b < list.length; b++){
+          var key = list[a] + ',' + list[b];
+          pairCount[key] = (pairCount[key] || 0) + 1;
+          if(pairCount[key] === 2) union(list[a], list[b]);
+        }
+      }
+    });
+
+    var compRooms = {};
+    msgs.forEach(function(m, idx){
+      var root = find(idx);
+      (compRooms[root] = compRooms[root] || {});
+      compRooms[root][m.roomId] = 1;
+    });
+    var dup = {};
+    msgs.forEach(function(m, idx){
+      var root = find(idx);
+      var rooms = Object.keys(compRooms[root] || {});
+      if(rooms.length >= 2){
+        dup[m.id] = { count: rooms.length, rooms: rooms };
+      }
+    });
+    return dup;
+  }
+
+  function computeResult(){
+    var cls = {}, kwHits = {};
+    state.messages.forEach(function(m){
+      var r = classifyText(m.text, state.keywords);
+      cls[m.id] = r.cls;
+      kwHits[m.id] = r.hits;
+    });
+    var active = state.messages.filter(function(m){ return isRoomOn(m); });
+    var dup = computeDups(active);
+    result = { cls: cls, kwHits: kwHits, dup: dup };
+  }
+
+  /* ================= Filters & counts ================= */
+  function dateSearchHay(d){
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+    if(!m) return d || '';
+    return [d, dateKo(d), weekdayKo(d), Number(m[2]) + '월 ' + Number(m[3]) + '일', Number(m[2]) + '.' + Number(m[3]), Number(m[2]) + '/' + Number(m[3])].join(' ');
+  }
+  function matchesSearch(m, q){
+    if(!q) return true;
+    var hay = [m.text, m.sender, m.time, dateSearchHay(m.date), roomLabelById(m.roomId)].join(' ').toLowerCase();
+    var c = result.cls[m.id];
+    if(c){
+      var ids = [c.primary].concat(c.extra || []);
+      ids.forEach(function(id){ var t = TYPE_BY_ID[id]; if(t) hay += ' ' + t.name + ' ' + t.short; });
+    }
+    return q.toLowerCase().split(/\s+/).every(function(part){ return hay.indexOf(part) >= 0; });
+  }
+  function scopedMessages(roomId, q){
+    return state.messages.filter(function(m){
+      return (roomId === 'all' || m.roomId === roomId) && isRoomOn(m) && matchesSearch(m, q);
+    });
+  }
+  function countByType(list){
+    var counts = {};
+    TYPES.forEach(function(t){ counts[t.id] = 0; });
+    list.forEach(function(m){
+      var c = result.cls[m.id];
+      if(c) counts[c.primary] = (counts[c.primary] || 0) + 1;
+    });
+    return counts;
+  }
+  function visibleDetailList(){
+    var base = scopedMessages(state.activeRoom, state.search);
+    if(state.detailType) base = base.filter(function(m){ return result.cls[m.id] && result.cls[m.id].primary === state.detailType; });
+    return sortedMessages(base);
+  }
+
+  /* ================= Rendering: Home ================= */
+  function renderRoomChips(){
+    var onRooms = state.rooms.filter(function(r){ return r.on; });
+    if(state.activeRoom !== 'all' && !onRooms.some(function(r){ return r.id === state.activeRoom; })) state.activeRoom = 'all';
+    var html = '<button type="button" class="room-chip' + (state.activeRoom === 'all' ? ' active' : '') + '" data-roomchip="all">전체</button>';
+    html += onRooms.map(function(r){
+      return '<button type="button" class="room-chip' + (state.activeRoom === r.id ? ' active' : '') + '" data-roomchip="' + esc(r.id) + '"><span class="rdot" style="background:' + r.color + '"></span>' + esc(roomLabel(r, state.groups)) + '</button>';
+    }).join('');
+    html += '<button type="button" class="room-chip add" data-addroom="1">' + ic('plus', 12, 2.2) + ' 방 추가</button>';
+    els.roomChips.innerHTML = html;
+  }
+
+  function renderSyncBox(){
+    els.syncBox.innerHTML =
+      '<div class="sync-row">' +
+        '<span class="sync-ico">' + ic('monitor', 19) + '</span>' +
+        '<div class="sync-text">' +
+          '<div class="sync-title">알림 자동 수집 안내</div>' +
+          '<div class="sync-sub">웹 브라우저는 OS 보안상 카톡 알림 자동 수집이 안 돼요. <b>.txt</b> 내보내기나 복사 글로 가져와 6칸으로 정리해요.</div>' +
+          '<div class="sync-sub" style="margin-top:4px">폰에서는 무료 앱 <b>쌤톡스</b>로 알림을 모아 복사해 붙여넣어요.</div>' +
+        '</div>' +
+      '</div>' +
+      '<button type="button" class="sync-btn" id="btnSsamtox">' + ic('bell', 14) + ' 쌤톡스 안내</button>';
+  }
+
+  function renderHome(){
+    var msgs = scopedMessages(state.activeRoom, state.search);
+    var counts = countByType(msgs);
+    var total = msgs.length;
+    var todoOpen = msgs.filter(function(m){ return result.cls[m.id] && result.cls[m.id].primary === 'todo' && !state.checked[m.id]; }).length;
+    var dupN = msgs.filter(function(m){ return !!result.dup[m.id]; }).length;
+    var roomCount = state.rooms.filter(function(r){ return r.on; }).length;
+
+    els.heroCard.innerHTML =
+      '<div class="hero-top"><span class="hero-title">정리된 대화 요약</span><span class="hero-badge">' + roomCount + '개 방 카테고리</span></div>' +
+      '<div class="hero-meta"><span>전체 <b>' + total + '건</b></span><span>미완료 할 일 <b>' + todoOpen + '건</b></span><span>중복 강조 <b>' + dupN + '건</b></span></div>';
+
+    els.catGrid.innerHTML = TYPES.map(function(t){
+      var list = msgs.filter(function(m){ return result.cls[m.id] && result.cls[m.id].primary === t.id; });
+      var sub = list.length ? sortedMessages(list)[0].text : '아직 없어요';
+      return '<button type="button" class="cat-card" data-type="' + t.id + '">' +
+        '<div class="cat-head"><span class="cat-ico" style="background:' + t.bg + ';color:' + t.color + '">' + ic(t.icon, 17) + '</span><span class="cat-cnt">' + (counts[t.id] || 0) + '</span></div>' +
+        '<div class="cat-name">' + t.name + '</div>' +
+        '<div class="cat-sub">' + esc(sub) + '</div>' +
+      '</button>';
+    }).join('');
+
+    if(total === 0){
+      els.emptyCard.classList.remove('hidden');
+      els.emptyCard.innerHTML = state.search
+        ? '“' + esc(state.search) + '” 검색 결과가 없어요.'
+        : '정리된 대화가 없어요. 아래 <b>.txt 파일</b>을 올리거나 <b>복사 글 붙여넣기</b>로 시작해 보세요.';
+    } else {
+      els.emptyCard.classList.add('hidden');
+    }
+    renderSyncBox();
+  }
+
+  /* ================= Rendering: Detail ================= */
+  function hl(text, hits){
+    var html = esc(text);
+    (hits || []).forEach(function(k){
+      if(!k) return;
+      var ek = esc(k).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      html = html.replace(new RegExp(ek, 'gi'), function(m){ return '<mark>' + m + '</mark>'; });
+    });
+    html = html.replace(/(https?:\/\/[^\s<]+)/g, '<span class="url-txt">$1</span>');
+    return html;
+  }
+
+  function ctxHtml(m){
+    var roomMsgs = state.messages.filter(function(x){ return x.roomId === m.roomId; }).sort(function(a, b){ return sortKey(a).localeCompare(sortKey(b)); });
+    var idx = -1;
+    for(var i = 0; i < roomMsgs.length; i++){ if(roomMsgs[i].id === m.id){ idx = i; break; } }
+    var prev = idx > 0 ? roomMsgs[idx - 1] : null;
+    var next = (idx >= 0 && idx < roomMsgs.length - 1) ? roomMsgs[idx + 1] : null;
+    if(!prev && !next) return '<div class="ctx-line muted">같은 방에 앞뒤 대화가 없어요.</div>';
+    var out = '';
+    if(prev){
+      out += '<div class="ctx-line"><span class="ctx-tag">이전</span><span class="ctx-who">' + esc(prev.sender || '') + ' · ' + esc(prev.time || '') + '</span><span class="ctx-txt">' + esc(prev.text) + '</span></div>';
+    }
+    if(next){
+      out += '<div class="ctx-line"><span class="ctx-tag next">다음</span><span class="ctx-who">' + esc(next.sender || '') + ' · ' + esc(next.time || '') + '</span><span class="ctx-txt">' + esc(next.text) + '</span></div>';
+    }
+    return out;
+  }
+
+  function msgCardHtml(m){
+    var r = roomById(m.roomId);
+    var label = r ? roomLabel(r, state.groups) : '삭제된 방';
+    var color = r ? r.color : '#94a3b8';
+    var c = result.cls[m.id] || { primary: 'chat', extra: [] };
+    var dup = result.dup[m.id];
+    var done = !!state.checked[m.id];
+    var tagIds = [c.primary].concat(c.extra || []);
+    var tags = tagIds.map(function(id){
+      var t = TYPE_BY_ID[id];
+      if(!t) return '';
+      var cls = t.id === 'todo' || t.id === 'notice' ? 'amber' : t.id === 'link' ? 'violet' : t.id === 'money' ? 'green' : t.id === 'chat' ? 'slate' : '';
+      return '<span class="mtag ' + cls + '">' + t.short + '</span>';
+    }).join('');
+    var open = !!state.ctxOpen[m.id];
+    return '<article class="msg-card' + (dup ? ' dup' : '') + (done ? ' done' : '') + '" data-msg="' + esc(m.id) + '">' +
+      '<div class="msg-top">' +
+        '<span class="msg-room"><span class="rdot" style="background:' + color + '"></span>' + esc(label) + '</span>' +
+        (dup ? '<span class="dup-badge">' + dup.count + '개 방 중복</span>' : '<span class="msg-time">' + esc(m.time || '') + '</span>') +
+      '</div>' +
+      '<div class="msg-text">' + hl(m.text, result.kwHits[m.id]) + '</div>' +
+      '<div class="msg-meta">' + esc(m.sender || '') + ' · ' + esc(dateKo(m.date)) + (m.time ? ' ' + esc(m.time) : '') + (m.source === 'sample' ? ' · 샘플' : '') + '</div>' +
+      '<div class="msg-foot">' +
+        '<div class="tags">' + tags + '</div>' +
+        '<button type="button" class="check-pill' + (done ? '' : ' todo') + '" data-check="' + esc(m.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '">' + (done ? ic('check', 12, 2.4) + ' 완료' : ic('square', 12, 2.2) + ' 체크') + '</button>' +
+      '</div>' +
+      '<button type="button" class="ctx-toggle" data-ctxbtn="' + esc(m.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + ic('message', 13) + ' 원문 맥락 <span class="chev' + (open ? ' up' : '') + '">' + ic('chevD', 13) + '</span></button>' +
+      '<div class="ctx-box' + (open ? '' : ' hidden') + '" id="ctx-' + esc(m.id) + '">' + ctxHtml(m) + '</div>' +
+    '</article>';
+  }
+
+  function renderKwBox(){
+    var editing = state.kwEditing;
+    var chips = state.keywords.length
+      ? state.keywords.map(function(k){
+          return '<span class="kw">' + esc(k) + (editing ? '<button type="button" class="kw-x" data-kwdel="' + esc(k) + '" aria-label="' + esc(k) + ' 삭제">' + ic('x', 11, 2.2) + '</button>' : '') + '</span>';
+        }).join('')
+      : '<span class="kw-empty">등록된 키워드가 없어요.</span>';
+    els.kwBox.innerHTML =
+      '<div class="kw-head"><span>내 중요 키워드 규칙</span><button type="button" class="kw-edit-btn" id="kwEditToggle">' + (editing ? '완료' : '편집') + '</button></div>' +
+      '<div class="kw-list">' + chips + '</div>' +
+      (editing ? '<div class="kw-add-row"><input id="kwInput" class="text-input sm" maxlength="16" placeholder="중요 키워드 입력"><button type="button" class="btn-soft sm" id="kwAddBtn">추가</button></div>' : '');
+  }
+
+  function renderDetail(){
+    var t = state.detailType ? TYPE_BY_ID[state.detailType] : null;
+    els.detailTitle.textContent = t ? (t.name + ' 모아보기') : '전체 모아보기';
+    var r = state.activeRoom !== 'all' ? roomById(state.activeRoom) : null;
+    els.detailSub.textContent = (r ? roomLabel(r, state.groups) : '모든 방') + ' · 선택한 방 기준 자동 정리';
+
+    var base = scopedMessages(state.activeRoom, state.search);
+    var counts = countByType(base);
+    var tabs = '<button type="button" class="ftab' + (!state.detailType ? ' on' : '') + '" data-dtab="all">전체 ' + base.length + '</button>';
+    tabs += TYPES.map(function(x){
+      return '<button type="button" class="ftab' + (state.detailType === x.id ? ' on' : '') + '" data-dtab="' + x.id + '">' + x.name.replace(' · ', '·') + ' ' + (counts[x.id] || 0) + '</button>';
+    }).join('');
+    els.detailTabs.innerHTML = tabs;
+
+    if(state.search){
+      els.detailSearchNote.classList.remove('hidden');
+      els.detailSearchNote.innerHTML = '“' + esc(state.search) + '” 검색 결과 · ' + base.length + '건 <button type="button" class="note-x" id="btnClearSearch" aria-label="검색 지우기">' + ic('x', 12, 2) + '</button>';
+    } else {
+      els.detailSearchNote.classList.add('hidden');
+      els.detailSearchNote.innerHTML = '';
+    }
+
+    var list = visibleDetailList();
+    if(!list.length){
+      els.detailList.innerHTML = '<div class="empty-card">' + (t ? '‘' + t.name + '’ 분류에 ' : '') + '표시할 대화가 없어요.</div>';
+    } else {
+      els.detailList.innerHTML = list.map(msgCardHtml).join('');
+    }
+    renderKwBox();
+
+    var allOpen = list.length && list.every(function(m){ return !!state.ctxOpen[m.id]; });
+    els.btnCtxAll.classList.toggle('on', !!allOpen);
+    els.btnCtxAll.innerHTML = ic('layers', 15) + ' 원문 맥락';
+    els.btnSummary.innerHTML = ic('copy', 15) + ' 선택 요약 복사';
+    els.btnClear.innerHTML = ic('trash', 15) + ' 비우기';
+  }
+
+  /* ================= Rendering: Room manager ================= */
+  function team5Options(current){
+    var linked = teamLabel(state.groups);
+    var html = '<option value=""' + (!current ? ' selected' : '') + '>내 조 연동' + (linked ? ' (' + esc(linked) + ')' : '') + '</option>';
+    html += TEAMS.map(function(t){
+      return '<option value="' + t + '"' + (current === t ? ' selected' : '') + '>' + t + ' 생활지도원</option>';
+    }).join('');
+    return html;
+  }
+
+  function renderNewRoomSwatches(){
+    els.newRoomSwatches.innerHTML = COLORS.map(function(c){
+      return '<button type="button" class="swatch' + (state.newRoomColor === c ? ' on' : '') + '" data-newcolor="' + c + '" style="background:' + c + '" aria-label="색상 ' + c + '"></button>';
+    }).join('');
+  }
+
+  function renderRoomList(){
+    els.roomList.innerHTML = state.rooms.map(function(r){
+      var label = roomLabel(r, state.groups);
+      var custom = r.kind === 'custom';
+      var editing = state.roomEditId === r.id;
+      var nameHtml = editing
+        ? '<div class="room-edit"><input class="text-input sm" id="roomEditInput" maxlength="20" value="' + esc(r.name) + '" aria-label="방 이름"><button type="button" class="btn-soft sm" data-roomedit-save="' + esc(r.id) + '">저장</button></div>'
+        : '<div class="room-name">' + esc(label) + '</div>';
+      var sub = '';
+      if(r.kind === 'teamguide'){
+        sub = '<div class="room-sub-row"><span>5번 방 조</span><span class="select-wrap mini"><select class="select mini-select" data-roomteam="' + esc(r.id) + '" aria-label="5번 방 조 선택">' + team5Options(r.group) + '</select><span class="select-chev">' + ic('chevD', 14) + '</span></span></div>';
+      } else if(r.kind === 'newage'){
+        sub = '<div class="room-sub">기본 방 · 내 조 선택(' + esc(teamLabel(state.groups) || '미선택') + ')에 따라 자동 변경</div>';
+      } else {
+        sub = '<div class="room-sub">' + (custom ? '직접 추가한 방' : '기본 방') + '</div>';
+      }
+      var extra = '';
+      if(custom){
+        extra = '<div class="room-extra">' +
+          '<button type="button" class="mini-btn" data-roomedit="' + esc(r.id) + '">' + ic('edit', 13) + ' 이름 수정</button>' +
+          '<button type="button" class="mini-btn danger" data-roomdel="' + esc(r.id) + '">' + ic('trash', 13) + ' 삭제</button>' +
+        '</div>';
+      }
+      var palette = '';
+      if(state.colorEditId === r.id){
+        palette = '<div class="swatches inline">' + COLORS.map(function(c){
+          return '<button type="button" class="swatch' + (r.color === c ? ' on' : '') + '" data-setcolor="' + esc(r.id) + '" data-color="' + c + '" style="background:' + c + '" aria-label="색상 ' + c + '"></button>';
+        }).join('') + '</div>';
+      }
+      return '<div class="room-item">' +
+        '<div class="room-main">' +
+          '<button type="button" class="color-btn" data-roomcolor="' + esc(r.id) + '" style="background:' + r.color + '" aria-label="' + esc(label) + ' 색상 변경" title="색상 변경"></button>' +
+          '<div class="room-info">' + nameHtml + sub + '</div>' +
+          '<div class="room-ctrls">' +
+            '<button type="button" class="switch' + (r.on ? ' on' : '') + '" role="switch" aria-checked="' + (r.on ? 'true' : 'false') + '" data-roomtoggle="' + esc(r.id) + '" aria-label="' + esc(label) + ' 사용"><span></span></button>' +
+          '</div>' +
+        '</div>' + extra + palette +
+      '</div>';
+    }).join('');
+    renderNewRoomSwatches();
+  }
+
+  /* ================= Rendering: Settings ================= */
+  function renderSettings(){
+    els.setTeams.innerHTML = TEAMS.map(function(t){
+      var on = state.groups.indexOf(t) >= 0;
+      return '<button type="button" class="team-btn' + (on ? ' on' : '') + '" data-setteam="' + t + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + t + '</button>';
+    }).join('');
+    var tg = state.rooms.filter(function(r){ return r.kind === 'teamguide'; })[0];
+    els.setTeam5.innerHTML = team5Options(tg ? tg.group : '');
+    els.setTeam5Hint.innerHTML = '지금 표시 이름: <b>' + esc(tg ? roomLabel(tg, state.groups) : '생활지도원') + '</b> · 기본은 내 조와 연동돼요.';
+    els.setKwList.innerHTML = state.keywords.length
+      ? state.keywords.map(function(k){
+          return '<span class="kw">' + esc(k) + '<button type="button" class="kw-x" data-kwdel="' + esc(k) + '" aria-label="' + esc(k) + ' 삭제">' + ic('x', 11, 2.2) + '</button></span>';
+        }).join('')
+      : '<span class="kw-empty">등록된 키워드가 없어요.</span>';
+  }
+
+  function renderRoomSelect(){
+    var onRooms = state.rooms.filter(function(r){ return r.on; });
+    var list = onRooms.length ? onRooms : state.rooms;
+    var cur = els.pasteRoom.value || state.targetRoom;
+    els.pasteRoom.innerHTML = list.map(function(r){
+      return '<option value="' + esc(r.id) + '">' + esc(roomLabel(r, state.groups)) + '</option>';
+    }).join('');
+    if(list.some(function(r){ return r.id === cur; })) els.pasteRoom.value = cur;
+  }
+
+  function renderObGrid6(){
+    els.obGrid6.innerHTML = TYPES.map(function(t){
+      return '<div class="ob-g6"><span class="gico" style="background:' + t.bg + ';color:' + t.color + '">' + ic(t.icon, 14) + '</span>' + t.name + '</div>';
+    }).join('');
+  }
+
+  function renderAll(){
+    computeResult();
+    if(state.activeRoom !== 'all'){
+      var ar = roomById(state.activeRoom);
+      if(!ar || !ar.on) state.activeRoom = 'all';
+    }
+    renderRoomChips();
+    renderHome();
+    renderRoomList();
+    renderSettings();
+    renderRoomSelect();
+    if(state.view === 'detail') renderDetail();
+  }
+
+  /* ================= Onboarding ================= */
+  function renderObSlide3(){
+    els.obTeams.innerHTML = TEAMS.map(function(t){
+      var on = state.groups.indexOf(t) >= 0;
+      return '<button type="button" class="team-btn' + (on ? ' on' : '') + '" data-obteam="' + t + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + t + '</button>';
+    }).join('');
+    var tl = teamLabel(state.groups);
+    els.obRoomHint.textContent = tl ? ('내 조: ' + tl) : '아직 조를 고르지 않았어요 (나중에 설정에서 변경 가능)';
+    els.obRooms.innerHTML = state.rooms.map(function(r){
+      var label = roomLabel(r, state.groups);
+      var sub = '';
+      if(r.kind === 'teamguide'){
+        sub = '<div class="preset-sub"><span class="preset-sub-label">5번 방 조 선택</span><span class="select-wrap mini"><select class="select mini-select" data-obteam5="1" aria-label="5번 방 조 선택">' + team5Options(r.group) + '</select><span class="select-chev">' + ic('chevD', 14) + '</span></span></div>';
+      } else if(r.kind === 'newage'){
+        sub = '<div class="preset-sub"><span class="preset-sub-label">내 조 선택에 따라 자동 변경</span></div>';
+      }
+      return '<div class="preset-wrap">' +
+        '<button type="button" class="preset-row' + (r.on ? ' on' : '') + '" data-obroom="' + esc(r.id) + '" aria-pressed="' + (r.on ? 'true' : 'false') + '">' +
+          '<span class="preset-left"><span class="pchk">' + (r.on ? ic('check', 11, 3) : '') + '</span><span class="rdot" style="background:' + r.color + '"></span><span class="preset-name">' + esc(label) + '</span></span>' +
+          '<span class="preset-kind">' + (r.kind === 'custom' ? '직접 추가' : '기본') + '</span>' +
+        '</button>' + sub +
+      '</div>';
+    }).join('');
+  }
+
+  function renderOnboarding(){
+    var slides = document.querySelectorAll('#obTrack .ob-slide');
+    slides.forEach(function(s){ s.classList.toggle('active', Number(s.dataset.slide) === state.obSlide); });
+    els.obStep.textContent = '사용법 ' + (state.obSlide + 1) + ' / 3';
+    els.obDots.innerHTML = [0, 1, 2].map(function(i){
+      return '<button type="button" class="ob-dot' + (i === state.obSlide ? ' on' : '') + '" data-dot="' + i + '" aria-label="' + (i + 1) + '장으로"></button>';
+    }).join('');
+    els.obCta.textContent = state.obSlide === 2 ? '선택한 방으로 시작하기' : '다음';
+    var prevBtn = document.getElementById('obPrev');
+    if(prevBtn) prevBtn.classList.toggle('hidden', state.obSlide === 0);
+    if(state.obSlide === 2) renderObSlide3();
+    els.obTrack.scrollTop = 0;
+  }
+
+  function openOnboarding(slide){
+    state.obSlide = slide || 0;
+    els.obHideChk.checked = lsGet(KEYS.ob) === '1';
+    els.obBackdrop.classList.remove('hidden');
+    renderOnboarding();
+  }
+  function closeOnboarding(){
+    if(els.obHideChk.checked) lsSet(KEYS.ob, '1');
+    else lsDel(KEYS.ob);
+    els.obBackdrop.classList.add('hidden');
+  }
+
+  /* ================= Sheets / confirm ================= */
+  var SHEETS = ['sheetPasteBackdrop', 'sheetRoomsBackdrop', 'sheetSettingsBackdrop', 'sheetSsamtoxBackdrop', 'sheetCopyBackdrop'];
+  function closeSheets(){
+    SHEETS.forEach(function(id){ var el = $(id); if(el) el.classList.add('hidden'); });
+  }
+  function openSheet(id){
+    closeSheets();
+    var el = $(id);
+    if(el) el.classList.remove('hidden');
+  }
+
+  var cfmCb = null;
+  function showConfirm(opts){
+    $('cfmTitle').textContent = opts.title || '확인';
+    $('cfmDesc').textContent = opts.desc || '';
+    var ok = $('cfmOk');
+    ok.textContent = opts.okText || '확인';
+    ok.className = opts.danger ? 'btn-danger' : 'btn-dark';
+    cfmCb = opts.onOk || null;
+    $('cfmBackdrop').classList.remove('hidden');
+  }
+  function hideConfirm(){ $('cfmBackdrop').classList.add('hidden'); cfmCb = null; }
+
+  /* ================= Copy helpers ================= */
+  // 웹뷰(안드로이드·iOS)나 일부 브라우저에는 클립보드 API가 없거나 막혀 있어요.
+  // 숨은 textarea 선택 + execCommand('copy')로 시도하고, 안 되면 선택 가능한 textarea 시트를 열어요.
+  function copyText(text){
+    try{
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      var ok = false;
+      try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+      ta.remove();
+      return ok;
+    }catch(e){ return false; }
+  }
+
+  function buildSummary(list){
+    var lines = ['[톡정리 요약]'];
+    var r = state.activeRoom !== 'all' ? roomById(state.activeRoom) : null;
+    var t = state.detailType ? TYPE_BY_ID[state.detailType] : null;
+    lines.push('구분: ' + (t ? t.name : '전체') + ' · ' + (r ? roomLabel(r, state.groups) : '모든 방') + (state.search ? (' · 검색 “' + state.search + '”') : ''));
+    lines.push('항목: ' + list.length + '건');
+    lines.push('');
+    TYPES.forEach(function(tp){
+      var group = list.filter(function(m){ return result.cls[m.id] && result.cls[m.id].primary === tp.id; });
+      if(!group.length) return;
+      lines.push('■ ' + tp.name);
+      group.forEach(function(m){
+        var rr = roomById(m.roomId);
+        var room = rr ? roomLabel(rr, state.groups) : '삭제된 방';
+        var dup = result.dup[m.id];
+        lines.push('- [' + (state.checked[m.id] ? 'x' : ' ') + '] (' + room + ') ' + dateKo(m.date) + ' ' + (m.time || '') + ' ' + (m.sender || '') + ': ' + m.text + (dup ? ' (' + dup.count + '개 방 중복)' : ''));
+      });
+      lines.push('');
+    });
+    return lines.join('\n').trim();
+  }
+
+  function copySummary(){
+    var list = visibleDetailList();
+    if(!list.length){ toast('복사할 대화가 없어요.'); return; }
+    var checked = list.filter(function(m){ return !!state.checked[m.id]; });
+    var target = checked.length ? checked : list;
+    var text = buildSummary(target);
+    var ok = copyText(text);
+    if(ok){
+      toast(checked.length ? ('체크한 ' + target.length + '건 요약을 복사했어요') : ('표시된 ' + target.length + '건 요약을 복사했어요'));
+    } else {
+      els.copyFallbackText.value = text;
+      openSheet('sheetCopyBackdrop');
+    }
+  }
+
+  /* ================= Room / group / keyword actions ================= */
+  function toggleGroup(t){
+    var i = state.groups.indexOf(t);
+    if(i >= 0) state.groups.splice(i, 1);
+    else {
+      state.groups.push(t);
+      state.groups.sort(function(a, b){ return TEAMS.indexOf(a) - TEAMS.indexOf(b); });
+    }
+    saveGroups();
+    renderAll();
+    if(!els.obBackdrop.classList.contains('hidden')){
+      els.obHideChk.checked = lsGet(KEYS.ob) === '1';
+      renderObSlide3();
+    }
+  }
+  function setTeamGuideGroup(val){
+    var r = state.rooms.filter(function(x){ return x.kind === 'teamguide'; })[0];
+    if(!r) return;
+    r.group = TEAMS.indexOf(val) >= 0 ? val : '';
+    saveRooms();
+    renderAll();
+    if(!els.obBackdrop.classList.contains('hidden')) renderObSlide3();
+  }
+  function addKeyword(raw){
+    var k = String(raw || '').trim();
+    if(!k) return { ok: false, msg: '키워드를 입력해 주세요.' };
+    if(k.length > 16) return { ok: false, msg: '키워드는 16자까지 가능해요.' };
+    if(state.keywords.indexOf(k) >= 0) return { ok: false, msg: '이미 등록된 키워드예요.' };
+    state.keywords.push(k);
+    saveKeywords();
+    renderAll();
+    return { ok: true };
+  }
+  function removeKeyword(k){
+    state.keywords = state.keywords.filter(function(x){ return x !== k; });
+    saveKeywords();
+    renderAll();
+    toast("'" + k + "' 키워드를 삭제했어요");
+  }
+  function addRoom(name, color){
+    var nm = String(name || '').trim();
+    if(!nm) return { ok: false, msg: '방 이름을 입력해 주세요.' };
+    if(nm.length > 20) return { ok: false, msg: '방 이름은 20자까지 가능해요.' };
+    var dup = state.rooms.some(function(r){
+      return r.name.toLowerCase() === nm.toLowerCase() || roomLabel(r, state.groups).toLowerCase() === nm.toLowerCase();
+    });
+    if(dup) return { ok: false, msg: '같은 이름의 방이 이미 있어요.' };
+    var autoColor = color || COLORS[state.rooms.length % COLORS.length];
+    state.rooms.push({ id: 'custom_' + Date.now().toString(36) + Math.floor(Math.random() * 1000), kind: 'custom', name: nm, color: autoColor, on: true });
+    saveRooms();
+    renderAll();
+    return { ok: true, id: state.rooms[state.rooms.length - 1].id };
+  }
+  function deleteRoom(id){
+    var r = roomById(id);
+    if(!r) return;
+    var removed = {};
+    state.messages.forEach(function(m){ if(m.roomId === id) removed[m.id] = 1; });
+    state.rooms = state.rooms.filter(function(x){ return x.id !== id; });
+    state.messages = state.messages.filter(function(m){ return m.roomId !== id; });
+    Object.keys(removed).forEach(function(mid){ delete state.checked[mid]; });
+    if(state.activeRoom === id) state.activeRoom = 'all';
+    saveRooms(); persistMessages(); saveChecked();
+    renderAll();
+    toast("'" + r.name + "' 방을 삭제했어요");
+  }
+
+  /* ================= Paste / File import ================= */
+  function showPasteErr(msg){
+    els.pasteErr.textContent = msg;
+    els.pasteErr.classList.remove('hidden');
+  }
+  function hidePasteErr(){ els.pasteErr.classList.add('hidden'); }
+
+  function setDefaultTargetRoom(){
+    var onRooms = state.rooms.filter(function(r){ return r.on; });
+    var list = onRooms.length ? onRooms : state.rooms;
+    renderRoomSelect();
+    var pick = list.some(function(r){ return r.id === state.activeRoom; }) ? state.activeRoom : (list[0] ? list[0].id : '');
+    if(pick) els.pasteRoom.value = pick;
+    state.targetRoom = els.pasteRoom.value;
+  }
+
+  function openPasteSheet(mode){
+    state.sheetMode = mode;
+    if(mode === 'paste'){
+      els.pasteTitle.textContent = '복사 글 붙여넣기';
+      els.pasteDesc.textContent = '카카오톡 대화를 복사해서 붙여넣으면 6종으로 자동 분류해요. 어느 방 대화인지 골라 주세요.';
+      els.pasteInput.classList.remove('hidden');
+      els.pasteInput.value = '';
+      els.fileInfo.classList.add('hidden');
+      els.btnSample.classList.remove('hidden');
+      els.btnPasteGo.textContent = '분류 시작';
+    } else {
+      var pf = state.pendingFile;
+      els.pasteTitle.textContent = '.txt 파일 가져오기';
+      els.pasteDesc.textContent = '파일에서 찾은 대화를 어느 방으로 넣을지 골라 주세요.';
+      els.pasteInput.classList.add('hidden');
+      els.fileInfo.classList.remove('hidden');
+      els.fileInfo.innerHTML = '<span class="file-ico">' + ic('file', 18) + '</span><div><div class="file-name">' + esc(pf.name) + '</div><div class="file-sub">대화 ' + pf.count + '건을 찾았어요</div></div>';
+      els.btnSample.classList.add('hidden');
+      els.btnPasteGo.textContent = pf.count + '건 분류 시작';
+    }
+    hidePasteErr();
+    setDefaultTargetRoom();
+    openSheet('sheetPasteBackdrop');
+  }
+
+  function importParsed(parsed, roomId){
+    var now = Date.now();
+    var base = state.messages.slice();
+    var seen = {};
+    base.forEach(function(m){ seen[msgKey(m)] = 1; });
+    var added = [];
+    parsed.forEach(function(p, i){
+      var text = String(p.text || '').trim();
+      if(!text) return;
+      var m = {
+        id: 'm_' + now.toString(36) + '_' + i,
+        roomId: roomId,
+        sender: p.sender || '보낸 사람',
+        date: p.date || todayStr(),
+        time: p.time || '',
+        order: (p.order || i),
+        text: text,
+        source: 'import'
+      };
+      var k = msgKey(m);
+      if(seen[k]) return;
+      seen[k] = 1;
+      added.push(m);
+    });
+    if(!added.length){ toast('이미 정리된 대화예요.'); return; }
+    var persisted = lsGet(KEYS.msgs) !== null;
+    var onlySample = state.messages.every(function(m){ return m.source === 'sample'; });
+    if(!persisted || onlySample) state.messages = added;
+    else state.messages = state.messages.concat(added);
+    // drop stale check states
+    var ids = {};
+    state.messages.forEach(function(m){ ids[m.id] = 1; });
+    Object.keys(state.checked).forEach(function(id){ if(!ids[id]) delete state.checked[id]; });
+    persistMessages(); saveChecked();
+    closeSheets();
+    state.activeRoom = 'all';
+    state.detailType = null;
+    showView('home');
+    renderAll();
+    toast("'" + roomLabelById(roomId) + "' 방에 " + added.length + '건을 분류했어요');
+  }
+
+  function loadSampleIntoView(){
+    var hasNonSample = state.messages.some(function(m){ return m.source !== 'sample'; });
+    if(!hasNonSample){
+      state.messages = SAMPLE_MSGS.map(function(m){ return Object.assign({}, m); });
+      state.checked = {};
+      persistMessages(); saveChecked();
+      closeSheets();
+      state.activeRoom = 'all';
+      state.detailType = null;
+      showView('home');
+      renderAll();
+      toast('샘플 대화 ' + SAMPLE_MSGS.length + '건으로 6종 분류를 체험해 보세요');
+      return;
+    }
+    var have = {};
+    state.messages.forEach(function(m){ have[m.id] = 1; });
+    var add = SAMPLE_MSGS.filter(function(m){ return !have[m.id]; }).map(function(m){ return Object.assign({}, m); });
+    if(!add.length){ closeSheets(); toast('샘플 대화는 이미 들어 있어요'); return; }
+    state.messages = state.messages.concat(add);
+    persistMessages();
+    closeSheets();
+    state.activeRoom = 'all';
+    state.detailType = null;
+    showView('home');
+    renderAll();
+    toast('샘플 대화 ' + add.length + '건을 더했어요');
+  }
+
+  async function onPasteGo(){
+    hidePasteErr();
+    var roomId = els.pasteRoom.value;
+    if(!roomId){ showPasteErr('먼저 방을 하나 켜 주세요.'); return; }
+    if(state.sheetMode === 'paste'){
+      var text = els.pasteInput.value;
+      if(!text.trim()){ showPasteErr('붙여넣은 글이 없어요. 카카오톡 대화를 복사해서 붙여넣어 주세요.'); return; }
+      var parsed = parseKakao(text);
+      if(!parsed.length){ showPasteErr('대화 형식을 찾지 못했어요. [이름] [오전 9:12] 내용 또는 날짜, 이름 : 내용 형식으로 붙여넣어 주세요.'); return; }
+      importParsed(parsed, roomId);
+    } else {
+      var pf = state.pendingFile;
+      if(!pf || !pf.parsed || !pf.parsed.length){ showPasteErr('가져올 대화가 없어요.'); return; }
+      importParsed(pf.parsed, roomId);
+    }
+  }
+
+  async function handleFile(file){
+    if(!file) return;
+    try{
+      var buf = await file.arrayBuffer();
+      var text = new TextDecoder('utf-8').decode(buf);
+      var parsed = parseKakao(text);
+      if(!parsed.length){
+        try{
+          var alt = new TextDecoder('euc-kr').decode(buf);
+          var p2 = parseKakao(alt);
+          if(p2.length){ text = alt; parsed = p2; }
+        }catch(e2){}
+      }
+      if(!parsed.length){
+        toast('대화 형식을 찾지 못했어요. 카카오톡에서 내보낸 .txt 파일인지 확인해 주세요.');
+        els.fileInput.value = '';
+        return;
+      }
+      state.pendingFile = { name: file.name, text: text, count: parsed.length, parsed: parsed };
+      openPasteSheet('file');
+    }catch(e){
+      toast('파일을 읽지 못했어요. 다시 시도해 주세요.');
+    }
+    els.fileInput.value = '';
+  }
+
+  /* ================= KakaoTalk .txt parser ================= */
+  function to12h(h, mi){
+    if(h === 0) return '오전 12:' + mi;
+    if(h < 12) return '오전 ' + h + ':' + mi;
+    if(h === 12) return '오후 12:' + mi;
+    return '오후 ' + (h - 12) + ':' + mi;
+  }
+  function parseKakao(text){
+    var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    var out = [];
+    var curDate = todayStr();
+    var last = null;
+    var headerRe = /^\s*-*\s*(\d{4})\s*[년.\-]\s*(\d{1,2})\s*[월.\-]\s*(\d{1,2})\s*일?\s*(?:\(?[일월화수목금토]요일\)?)?\s*-*\s*$/;
+    var pA = /^\s*\[(.+?)\]\s*\[(오전|오후)\s*(\d{1,2}):(\d{2})\]\s*(.*)$/;
+    var pB = /^\s*(?:(\d{4})\s*\.\s*)?(\d{1,2})\s*\.\s*(\d{1,2})\s*\.?\s*,?\s*(오전|오후)\s*(\d{1,2}):(\d{2})\s*,?\s*([^:]{1,30}?)\s*:\s*(.*)$/;
+    var pB24 = /^\s*(?:(\d{4})\s*\.\s*)?(\d{1,2})\s*\.\s*(\d{1,2})\s*\.?\s*,?\s*(\d{1,2}):(\d{2})\s*,?\s*([^:]{1,30}?)\s*:\s*(.*)$/;
+    var pE = /^\s*(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*,?\s*([^:]{1,30}?)\s*:\s*(.*)$/;
+    var pF = /^\s*(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일\s*(오전|오후)\s*(\d{1,2}):(\d{2})\s*,?\s*([^:]{1,30}?)\s*:\s*(.*)$/;
+    var pG = /^\s*(오전|오후)\s*(\d{1,2}):(\d{2})\s*,?\s*([^:]{1,30}?)\s*:\s*(.*)$/;
+    function pushMsg(date, time, sender, content){
+      if(!content) return;
+      if(!sender) sender = '보낸 사람';
+      last = { sender: sender, date: date, time: time, text: content, order: out.length };
+      out.push(last);
+    }
+    for(var li = 0; li < lines.length; li++){
+      var line = lines[li].replace(/\u200b/g, '');
+      if(!line.trim()) continue;
+      var m;
+      if((m = headerRe.exec(line))){
+        curDate = m[1] + '-' + pad2(Number(m[2])) + '-' + pad2(Number(m[3]));
+        last = null;
+        continue;
+      }
+      if((m = pE.exec(line))){
+        pushMsg(m[1] + '-' + m[2] + '-' + m[3], to12h(Number(m[4]), m[5]), m[6].trim(), m[7].trim());
+        continue;
+      }
+      if((m = pF.exec(line))){
+        pushMsg(m[1] + '-' + pad2(Number(m[2])) + '-' + pad2(Number(m[3])), m[4] + ' ' + Number(m[5]) + ':' + m[6], m[7].trim(), m[8].trim());
+        continue;
+      }
+      if((m = pB.exec(line))){
+        var dateB = m[1] ? (m[1] + '-' + pad2(Number(m[2])) + '-' + pad2(Number(m[3]))) : (curYear() + '-' + pad2(Number(m[2])) + '-' + pad2(Number(m[3])));
+        pushMsg(dateB, m[4] + ' ' + Number(m[5]) + ':' + m[6], m[7].trim(), m[8].trim());
+        continue;
+      }
+      if((m = pB24.exec(line))){
+        var dateC = m[1] ? (m[1] + '-' + pad2(Number(m[2])) + '-' + pad2(Number(m[3]))) : (curYear() + '-' + pad2(Number(m[2])) + '-' + pad2(Number(m[3])));
+        pushMsg(dateC, to12h(Number(m[4]), m[5]), m[6].trim(), m[7].trim());
+        continue;
+      }
+      if((m = pA.exec(line))){
+        pushMsg(curDate, m[2] + ' ' + Number(m[3]) + ':' + m[4], m[1].trim(), m[5].trim());
+        continue;
+      }
+      if((m = pG.exec(line))){
+        pushMsg(curDate, m[1] + ' ' + Number(m[2]) + ':' + m[3], m[4].trim(), m[5].trim());
+        continue;
+      }
+      if(/님(이|가|은|는)?\s*(들어왔|나갔|초대|퇴장)|삭제된 메시지|^알림\s*:/.test(line.trim())) continue;
+      if(last){
+        var add = line.trim();
+        if(add) last.text = (last.text + ' ' + add).trim();
+      }
+    }
+    return out;
+  }
+
+  /* ================= View switching ================= */
+  function showView(name){
+    state.view = name;
+    if(name === 'detail'){
+      els.viewHome.classList.add('hidden');
+      els.viewDetail.classList.remove('hidden');
+      els.detailBody.scrollTop = 0;
+      renderDetail();
+    } else {
+      els.viewDetail.classList.add('hidden');
+      els.viewHome.classList.remove('hidden');
+      renderRoomChips();
+      renderHome();
+    }
+  }
+  function openDetail(typeId){
+    state.detailType = typeId;
+    state.ctxOpen = {};
+    showView('detail');
+  }
+
+  /* ================= Actions: detail ================= */
+  function toggleCheck(id){
+    if(state.checked[id]) delete state.checked[id];
+    else state.checked[id] = 1;
+    saveChecked();
+    renderDetail();
+    renderHome();
+  }
+  function toggleCtx(id){
+    if(state.ctxOpen[id]) delete state.ctxOpen[id];
+    else state.ctxOpen[id] = 1;
+    renderDetail();
+  }
+  function toggleAllCtx(){
+    var list = visibleDetailList();
+    if(!list.length) return;
+    var allOpen = list.every(function(m){ return !!state.ctxOpen[m.id]; });
+    if(allOpen) list.forEach(function(m){ delete state.ctxOpen[m.id]; });
+    else list.forEach(function(m){ state.ctxOpen[m.id] = 1; });
+    renderDetail();
+  }
+  function clearVisible(){
+    var list = visibleDetailList();
+    if(!list.length){ toast('비울 대화가 없어요.'); return; }
+    showConfirm({
+      title: '대화 비우기',
+      desc: '표시된 ' + list.length + '건의 대화를 비울까요? 체크 상태도 함께 지워지고 되돌릴 수 없어요.',
+      okText: '비우기',
+      danger: true,
+      onOk: function(){
+        var ids = {};
+        list.forEach(function(m){ ids[m.id] = 1; delete state.checked[m.id]; });
+        state.messages = state.messages.filter(function(m){ return !ids[m.id]; });
+        persistMessages(); saveChecked();
+        renderAll();
+        renderDetail();
+        toast(list.length + '건을 비웠어요');
+      }
+    });
+  }
+  function clearAllMessages(){
+    if(!state.messages.length){ toast('비울 대화가 없어요.'); return; }
+    showConfirm({
+      title: '전체 대화 비우기',
+      desc: '저장된 ' + state.messages.length + '건의 대화를 모두 비울까요? 체크 상태도 함께 지워지고 되돌릴 수 없어요.',
+      okText: '전체 비우기',
+      danger: true,
+      onOk: function(){
+        var n = state.messages.length;
+        state.messages = [];
+        state.checked = {};
+        persistMessages(); saveChecked();
+        if(state.view === 'detail') state.detailType = null;
+        renderAll();
+        if(state.view === 'detail') renderDetail();
+        toast(n + '건을 모두 비웠어요');
+      }
+    });
+  }
+
+  /* ================= Events ================= */
+  function bindEvents(){
+    // Home
+    els.roomChips.addEventListener('click', function(e){
+      var chip = e.target.closest('[data-roomchip]');
+      if(chip){
+        state.activeRoom = chip.dataset.roomchip;
+        state.detailType = null;
+        renderRoomChips(); renderHome();
+        return;
+      }
+      if(e.target.closest('[data-addroom]')){
+        renderRoomList();
+        openSheet('sheetRoomsBackdrop');
+        setTimeout(function(){ if(els.newRoomName) els.newRoomName.focus(); }, 120);
+      }
+    });
+    els.catGrid.addEventListener('click', function(e){
+      var card = e.target.closest('[data-type]');
+      if(card) openDetail(card.dataset.type);
+    });
+    els.searchInput.addEventListener('input', function(){
+      state.search = els.searchInput.value.trim();
+      els.searchClear.classList.toggle('hidden', !state.search);
+      renderRoomChips(); renderHome();
+    });
+    els.searchClear.addEventListener('click', function(){
+      state.search = ''; els.searchInput.value = '';
+      els.searchClear.classList.add('hidden');
+      renderRoomChips(); renderHome();
+      els.searchInput.focus();
+    });
+    els.syncBox.addEventListener('click', function(e){
+      if(e.target.closest('#btnSsamtox')) openSheet('sheetSsamtoxBackdrop');
+    });
+    els.btnRooms.addEventListener('click', function(){ renderRoomList(); openSheet('sheetRoomsBackdrop'); });
+    els.btnHelp.addEventListener('click', function(){ openOnboarding(0); });
+    els.btnFile.addEventListener('click', function(){ els.fileInput.click(); });
+    els.fileInput.addEventListener('change', function(e){
+      var f = e.target.files && e.target.files[0];
+      if(f) handleFile(f);
+    });
+    els.btnPaste.addEventListener('click', function(){ openPasteSheet('paste'); });
+    els.btnSettings.addEventListener('click', function(){ renderSettings(); renderRoomSelect(); openSheet('sheetSettingsBackdrop'); });
+
+    // Detail
+    els.btnBack.addEventListener('click', function(){ state.detailType = null; showView('home'); });
+    els.btnCopyTop.addEventListener('click', copySummary);
+    els.btnSummary.addEventListener('click', copySummary);
+    els.btnCtxAll.addEventListener('click', toggleAllCtx);
+    els.btnClear.addEventListener('click', clearVisible);
+    els.detailTabs.addEventListener('click', function(e){
+      var tab = e.target.closest('[data-dtab]');
+      if(!tab) return;
+      state.detailType = tab.dataset.dtab === 'all' ? null : tab.dataset.dtab;
+      els.detailBody.scrollTop = 0;
+      renderDetail();
+    });
+    els.detailSearchNote.addEventListener('click', function(e){
+      if(e.target.closest('#btnClearSearch')){
+        state.search = ''; els.searchInput.value = '';
+        els.searchClear.classList.add('hidden');
+        renderDetail();
+      }
+    });
+    els.detailList.addEventListener('click', function(e){
+      var chk = e.target.closest('[data-check]');
+      if(chk){ toggleCheck(chk.dataset.check); return; }
+      var ctx = e.target.closest('[data-ctxbtn]');
+      if(ctx){ toggleCtx(ctx.dataset.ctxbtn); }
+    });
+    els.kwBox.addEventListener('click', function(e){
+      if(e.target.closest('#kwEditToggle')){ state.kwEditing = !state.kwEditing; renderKwBox(); return; }
+      var del = e.target.closest('[data-kwdel]');
+      if(del){ removeKeyword(del.dataset.kwdel); return; }
+      if(e.target.closest('#kwAddBtn')){
+        var input = $('kwInput');
+        var res = addKeyword(input ? input.value : '');
+        if(!res.ok) toast(res.msg);
+      }
+    });
+    els.kwBox.addEventListener('keydown', function(e){
+      if(e.target && e.target.id === 'kwInput' && e.key === 'Enter'){
+        e.preventDefault();
+        var res = addKeyword(e.target.value);
+        if(!res.ok) toast(res.msg);
+      }
+    });
+
+    // Onboarding
+    els.obSkip.addEventListener('click', function(){ closeOnboarding(); });
+    var obPrevBtn = document.getElementById('obPrev');
+    if(obPrevBtn){
+      obPrevBtn.addEventListener('click', function(){
+        if(state.obSlide > 0){ state.obSlide--; renderOnboarding(); }
+      });
+    }
+    var obTouchX = null, obTouchY = null;
+    els.obTrack.addEventListener('touchstart', function(e){
+      if(!e.touches || e.touches.length !== 1) return;
+      var tag = (e.target && e.target.tagName || '').toLowerCase();
+      if(tag === 'input' || tag === 'select' || tag === 'textarea' || tag === 'a' || tag === 'button') return;
+      obTouchX = e.touches[0].clientX;
+      obTouchY = e.touches[0].clientY;
+    }, { passive: true });
+    els.obTrack.addEventListener('touchend', function(e){
+      if(obTouchX === null || !e.changedTouches || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - obTouchX;
+      var dy = e.changedTouches[0].clientY - obTouchY;
+      obTouchX = null; obTouchY = null;
+      if(Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      if(dx < 0 && state.obSlide < 2){ state.obSlide++; renderOnboarding(); }
+      else if(dx > 0 && state.obSlide > 0){ state.obSlide--; renderOnboarding(); }
+    }, { passive: true });
+    els.obCta.addEventListener('click', function(){
+      if(state.obSlide < 2){ state.obSlide++; renderOnboarding(); return; }
+      var noTeam = state.groups.length === 0;
+      closeOnboarding();
+      renderAll();
+      if(noTeam) toast('조를 고르지 않아도 시작할 수 있어요. 설정에서 언제든 바꿀 수 있어요.');
+    });
+    els.obDots.addEventListener('click', function(e){
+      var d = e.target.closest('[data-dot]');
+      if(d){ state.obSlide = Number(d.dataset.dot); renderOnboarding(); }
+    });
+    els.obBackdrop.addEventListener('click', function(e){
+      if(e.target === els.obBackdrop) closeOnboarding();
+    });
+    els.obTeams.addEventListener('click', function(e){
+      var b = e.target.closest('[data-obteam]');
+      if(b) toggleGroup(b.dataset.obteam);
+    });
+    els.obRooms.addEventListener('click', function(e){
+      var row = e.target.closest('[data-obroom]');
+      if(!row) return;
+      var r = roomById(row.dataset.obroom);
+      if(!r) return;
+      r.on = !r.on;
+      saveRooms();
+      renderAll();
+      renderObSlide3();
+    });
+    els.obRooms.addEventListener('change', function(e){
+      if(e.target && e.target.matches('select[data-obteam5]')) setTeamGuideGroup(e.target.value);
+    });
+    els.obAddBtn.addEventListener('click', function(){
+      var res = addRoom(els.obAddName.value, COLORS[state.rooms.length % COLORS.length]);
+      if(res.ok){
+        els.obAddName.value = '';
+        els.obAddErr.classList.add('hidden');
+        renderObSlide3();
+        toast("'" + state.rooms[state.rooms.length - 1].name + "' 방을 추가했어요");
+      } else {
+        els.obAddErr.textContent = res.msg;
+        els.obAddErr.classList.remove('hidden');
+      }
+    });
+    els.obAddName.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); els.obAddBtn.click(); }
+    });
+
+    // Paste sheet
+    els.btnSample.addEventListener('click', loadSampleIntoView);
+    els.btnPasteGo.addEventListener('click', onPasteGo);
+    els.pasteRoom.addEventListener('change', function(){ state.targetRoom = els.pasteRoom.value; });
+
+    // Sheet close buttons & backdrop
+    SHEETS.forEach(function(id){
+      var el = $(id);
+      el.addEventListener('click', function(e){
+        if(e.target === el || e.target.closest('[data-close-sheet]')) closeSheets();
+      });
+    });
+    $('btnCopyFallbackSelect').addEventListener('click', function(){
+      var ta = els.copyFallbackText;
+      ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+      var ok = false;
+      try{ ok = document.execCommand('copy'); }catch(e){}
+      toast(ok ? '요약을 복사했어요' : '전체 선택했어요. 복사를 눌러 주세요.');
+    });
+
+    // Rooms sheet
+    els.roomList.addEventListener('click', function(e){
+      var tog = e.target.closest('[data-roomtoggle]');
+      if(tog){
+        var r = roomById(tog.dataset.roomtoggle);
+        if(r){ r.on = !r.on; saveRooms(); renderAll(); }
+        return;
+      }
+      var colBtn = e.target.closest('[data-roomcolor]');
+      if(colBtn){
+        state.colorEditId = state.colorEditId === colBtn.dataset.roomcolor ? null : colBtn.dataset.roomcolor;
+        renderRoomList();
+        return;
+      }
+      var sc = e.target.closest('[data-setcolor]');
+      if(sc){
+        var r2 = roomById(sc.dataset.setcolor);
+        if(r2){ r2.color = sc.dataset.color; saveRooms(); state.colorEditId = null; renderAll(); }
+        return;
+      }
+      var ed = e.target.closest('[data-roomedit]');
+      if(ed){
+        state.roomEditId = ed.dataset.roomedit;
+        renderRoomList();
+        setTimeout(function(){ var inp = $('roomEditInput'); if(inp){ inp.focus(); inp.select(); } }, 60);
+        return;
+      }
+      var sv = e.target.closest('[data-roomedit-save]');
+      if(sv){
+        var r3 = roomById(sv.dataset.roomeditSave);
+        var inp2 = $('roomEditInput');
+        if(r3 && inp2){
+          var nm = inp2.value.trim();
+          if(!nm){ toast('방 이름을 입력해 주세요.'); return; }
+          if(nm.length > 20){ toast('방 이름은 20자까지 가능해요.'); return; }
+          var dup = state.rooms.some(function(x){ return x.id !== r3.id && x.name.toLowerCase() === nm.toLowerCase(); });
+          if(dup){ toast('같은 이름의 방이 이미 있어요.'); return; }
+          r3.name = nm;
+          state.roomEditId = null;
+          saveRooms(); renderAll();
+          toast('방 이름을 수정했어요');
+        }
+        return;
+      }
+      var del = e.target.closest('[data-roomdel]');
+      if(del){
+        var r4 = roomById(del.dataset.roomdel);
+        if(r4){
+          var cnt = state.messages.filter(function(m){ return m.roomId === r4.id; }).length;
+          showConfirm({
+            title: '방 삭제',
+            desc: "'" + r4.name + "' 방을 삭제할까요?" + (cnt ? (' 이 방으로 분류된 ' + cnt + '건의 대화도 함께 지워져요.') : '') + ' 되돌릴 수 없어요.',
+            okText: '삭제',
+            danger: true,
+            onOk: function(){ deleteRoom(r4.id); }
+          });
+        }
+      }
+    });
+    els.roomList.addEventListener('change', function(e){
+      if(e.target && e.target.matches('select[data-roomteam]')){
+        var r = roomById(e.target.dataset.roomteam);
+        if(r){
+          r.group = TEAMS.indexOf(e.target.value) >= 0 ? e.target.value : '';
+          saveRooms(); renderAll();
+          toast('5번 방 이름이 ' + roomLabel(r, state.groups) + '(으)로 바뀌었어요');
+        }
+      }
+    });
+    els.newRoomSwatches.addEventListener('click', function(e){
+      var sw = e.target.closest('[data-newcolor]');
+      if(sw){ state.newRoomColor = sw.dataset.newcolor; renderNewRoomSwatches(); }
+    });
+    els.btnAddRoom.addEventListener('click', function(){
+      var res = addRoom(els.newRoomName.value, state.newRoomColor);
+      if(res.ok){
+        els.newRoomName.value = '';
+        els.addRoomErr.classList.add('hidden');
+        toast("'" + state.rooms[state.rooms.length - 1].name + "' 방을 추가했어요");
+        setTimeout(function(){ if(els.newRoomName) els.newRoomName.focus(); }, 30);
+      } else {
+        els.addRoomErr.textContent = res.msg;
+        els.addRoomErr.classList.remove('hidden');
+      }
+    });
+    els.newRoomName.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){ e.preventDefault(); els.btnAddRoom.click(); }
+    });
+
+    // Settings sheet
+    els.setTeams.addEventListener('click', function(e){
+      var b = e.target.closest('[data-setteam]');
+      if(b) toggleGroup(b.dataset.setteam);
+    });
+    els.setTeam5.addEventListener('change', function(){ setTeamGuideGroup(els.setTeam5.value); });
+    els.setKwList.addEventListener('click', function(e){
+      var del = e.target.closest('[data-kwdel]');
+      if(del) removeKeyword(del.dataset.kwdel);
+    });
+    els.setKwAdd.addEventListener('click', function(){
+      var res = addKeyword(els.setKwInput.value);
+      if(res.ok){ els.setKwInput.value = ''; }
+      else toast(res.msg);
+    });
+    els.setKwInput.addEventListener('keydown', function(e){
+      if(e.key === 'Enter'){
+        e.preventDefault();
+        var res = addKeyword(els.setKwInput.value);
+        if(res.ok) els.setKwInput.value = '';
+        else toast(res.msg);
+      }
+    });
+    els.btnOpenRoomsFromSettings.addEventListener('click', function(){
+      renderRoomList();
+      openSheet('sheetRoomsBackdrop');
+    });
+    els.btnReopenOb.addEventListener('click', function(){
+      closeSheets();
+      openOnboarding(0);
+    });
+    els.btnClearAll.addEventListener('click', clearAllMessages);
+
+    // Confirm
+    els.cfmCancel.addEventListener('click', hideConfirm);
+    els.cfmOk.addEventListener('click', function(){
+      var cb = cfmCb;
+      hideConfirm();
+      if(cb) cb();
+    });
+    $('cfmBackdrop').addEventListener('click', function(e){
+      if(e.target === $('cfmBackdrop')) hideConfirm();
+    });
+  }
+
+  /* ================= Init ================= */
+  function init(){
+    grabEls();
+    paintStaticIcons(document);
+    renderObGrid6();
+    renderRoomList();
+    renderSettings();
+    renderRoomSelect();
+    bindEvents();
+    computeResult();
+    renderRoomChips();
+    renderHome();
+    if(lsGet(KEYS.ob) !== '1'){
+      openOnboarding(0);
+    }
+  }
+
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+})();
+</script>
+</body>
+</html>
