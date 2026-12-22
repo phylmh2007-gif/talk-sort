@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
-<title>톡정리 — 채팅방 타일 · 오늘 타임라인 2페이지 자동 정리</title>
-<meta name="description" content="카카오톡 대화를 채팅방 타일과 오늘 타임라인, 2페이지로 자동 정리하는 무료 웹 앱. 확인 완료·방 숨기기·실시간 시트 연결. 대화는 내 브라우저 안에서만 처리되고 서버로 보내지 않아요.">
+<title>톡정리 — 단체 채팅방·개인 채팅 분리 · 오늘 타임라인 자동 정리</title>
+<meta name="description" content="카카오톡 대화를 단체 채팅방·개인 채팅 두 구역의 채팅방 타일과 오늘 타임라인으로 자동 정리하는 무료 웹 앱. 확인 완료·방 숨기기·실시간 시트 연결. 대화는 내 브라우저 안에서만 처리되고 서버로 보내지 않아요.">
 <meta name="theme-color" content="#F6F7F9">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -83,39 +83,64 @@
   }
   .ibtn:active{background:#EEF1F6;}
 
-  /* ---------- Page 1 · 채팅방 타일 그리드 ---------- */
-  .rooms-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 16px 16px;flex-shrink:0;}
+  /* ---------- Page 1 · 채팅방 (단체 채팅방 / 개인 채팅 두 구역) ---------- */
+  .rooms-sections{padding:2px 0 10px;flex-shrink:0;}
+  .rs-sec{padding:0 16px;}
+  .rs-sec + .rs-sec{margin-top:16px;}
+  .rs-head{display:flex;align-items:center;gap:6px;padding:0 2px 8px;}
+  .rs-title{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:-.02em;line-height:1.25;}
+  .rs-count{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;min-width:22px;text-align:center;line-height:1.3;font-variant-numeric:tabular-nums;}
+  .rs-sec[data-kind="group"] .rs-count{background:#EFF6FF;color:#1D4ED8;}
+  .rs-sec[data-kind="dm"] .rs-count{background:#F1F5F9;color:#334155;}
+  .rs-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .rs-empty{font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.5;padding:0 2px 2px;}
+  .rooms-sections > .empty-card{margin:0 16px;}
   .room-tile{
     background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px 15px 14px;
     min-width:0;min-height:130px;display:flex;flex-direction:column;transition:transform .1s,border-color .15s;
     box-shadow:0 1px 2px rgba(15,23,42,.03);
   }
   .room-tile:active{transform:scale(.98);border-color:#C9D6EE;}
-  .rt-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;min-height:28px;}
+  .rt-top{display:flex;align-items:center;gap:6px;margin-bottom:12px;min-height:28px;}
+  .rt-top .rt-badge{margin-left:auto;}
   .rt-icon{width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
   .rt-icon.lg{width:42px;height:42px;border-radius:13px;}
   .rt-icon.sm{width:26px;height:26px;border-radius:8px;}
   .ic-blue{background:#EFF6FF;color:#1D4ED8;}
   .ic-slate{background:#F1F5F9;color:#334155;}
   .ic-emerald{background:#ECFDF5;color:#047857;}
+  .rt-kind{font-size:11px;font-weight:800;letter-spacing:-.01em;line-height:1.2;padding:4px 8px;border-radius:7px;white-space:nowrap;flex-shrink:0;}
+  .rt-kind.group{background:#EFF6FF;color:#1D4ED8;}
+  .rt-kind.dm{background:#F1F5F9;color:#334155;}
   .rt-badge{
     font-size:11px;font-weight:800;color:#fff;background:var(--ink);border-radius:999px;
     padding:2px 7px;min-width:20px;text-align:center;line-height:1.35;
   }
   .rt-badge.blue{background:var(--accent);}
   .rt-badge.emerald{background:#047857;}
-  .rt-name{font-size:14.5px;font-weight:800;color:var(--ink);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rt-name{font-size:14.5px;font-weight:800;color:var(--ink);letter-spacing:-.02em;line-height:1.3;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    word-break:keep-all;overflow-wrap:anywhere;min-height:2.6em;}
   .rt-desc{
     margin-top:5px;font-size:11.5px;line-height:1.5;color:var(--muted);font-weight:500;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
     word-break:keep-all;min-height:34px;
   }
+  .file-strip{
+    width:100%;display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);
+    border-radius:16px;padding:11px 13px;min-height:60px;box-shadow:0 1px 2px rgba(15,23,42,.03);
+    transition:transform .1s,border-color .15s;
+  }
+  .file-strip:active{transform:scale(.99);border-color:#C9D6EE;}
+  .fs-main{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px;}
+  .fs-title{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:-.02em;line-height:1.3;}
+  .fs-desc{font-size:11.5px;line-height:1.4;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .fs-chev{display:flex;color:var(--muted2);flex-shrink:0;}
   .empty-card{
     background:#fff;border:1px dashed #CBD5E1;border-radius:16px;padding:16px;
     font-size:12.5px;color:var(--muted);line-height:1.55;text-align:center;flex-shrink:0;
   }
   .empty-card b{color:var(--ink2);}
-  .empty-card.span2{grid-column:1 / -1;}
 
   /* ---------- Page 2 · 타임라인 ---------- */
   .tl-wrap{padding:0 16px calc(24px + env(safe-area-inset-bottom));min-width:0;}
@@ -236,10 +261,14 @@
     background:#fff;border:1px solid var(--line2);font-size:12px;font-weight:700;color:#475569;
   }
   .back-btn:active,.hide-btn:active{background:#EEF1F6;}
-  .rd-head{display:flex;align-items:center;gap:11px;padding:2px 18px 14px;flex-shrink:0;}
-  .rd-head-txt{min-width:0;}
-  .rd-head h1{font-size:20px;font-weight:800;letter-spacing:-.03em;color:var(--ink);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .rd-meta{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rd-head{display:flex;align-items:flex-start;gap:11px;padding:2px 18px 14px;flex-shrink:0;}
+  .rd-head-txt{min-width:0;flex:1;}
+  .rd-name-row{display:flex;align-items:flex-start;gap:7px;min-width:0;}
+  .rd-head h1{flex:0 1 auto;min-width:0;font-size:19px;font-weight:800;letter-spacing:-.03em;color:var(--ink);line-height:1.28;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;overflow:hidden;}
+  .rd-kind{flex-shrink:0;margin-top:3px;font-size:10.5px;font-weight:800;letter-spacing:-.01em;line-height:1.2;padding:3px 7px;border-radius:6px;white-space:nowrap;}
+  .rd-kind.group{background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;}
+  .rd-kind.dm{background:#F1F5F9;color:#334155;border:1px solid #E2E8F0;}
+  .rd-meta{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .rd-body{padding:0 16px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;}
   .group-card{background:#F8FAFC;border:1px solid #E5E7EB;border-radius:14px;padding:11px 13px;}
   .group-card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;color:var(--ink);margin-bottom:4px;}
@@ -534,7 +563,7 @@
         <div class="top-meta" id="topMeta"></div>
       </header>
 
-      <div class="rooms-grid" id="roomGrid"></div>
+      <div class="rooms-sections" id="roomGrid"></div>
 
       <div class="sync-box hidden" id="syncBox"></div>
     </div>
@@ -572,7 +601,10 @@
     <div class="rd-head">
       <span class="rt-icon lg ic-blue" id="rdIcon"></span>
       <div class="rd-head-txt">
-        <h1 id="rdName"></h1>
+        <div class="rd-name-row">
+          <h1 id="rdName"></h1>
+          <span class="rd-kind group" id="rdKind"></span>
+        </div>
         <div class="rd-meta" id="rdMeta"></div>
       </div>
     </div>
@@ -608,11 +640,11 @@
       <!-- Slide 1 · 두 화면 -->
       <section class="ob-slide active" data-slide="0">
         <h2 class="ob-title">채팅방과 타임라인, 딱 두 화면</h2>
-        <p class="ob-desc">아래 <b>채팅방</b>에서는 방 타일만 골라 보고, <b>타임라인</b>에서는 오늘 카톡을 한꺼번에 훑어요.</p>
+        <p class="ob-desc">아래 <b>채팅방</b>은 <b>단체 채팅방</b>과 <b>개인 채팅</b> 두 구역으로 나뉘고, <b>타임라인</b>에서는 오늘 카톡을 한꺼번에 훑어요.</p>
         <div class="flow-card">
           <div class="flow-step">
             <span class="flow-ico" data-ic="chat" data-size="15"></span>
-            <div><b>채팅방</b><span class="d">2열 방 타일 그리드 + 파일 모아보기 타일만 시원하게</span></div>
+            <div><b>채팅방</b><span class="d">단체 채팅방 · 개인 채팅 두 구역 + 파일 모아보기</span></div>
           </div>
           <div class="flow-arrow" data-ic="chevD" data-size="14"></div>
           <div class="flow-step">
@@ -620,25 +652,25 @@
             <div><b>타임라인</b><span class="d">전체 · 일정·장소 · 할 일·요청 · 파일 · 확인함</span></div>
           </div>
         </div>
-        <p class="ob-note"><b>파일 모아보기</b> 타일을 누르면 타임라인의 <b>파일</b> 탭으로 바로 넘어가요.</p>
+        <p class="ob-note"><b>파일 모아보기</b>를 누르면 타임라인의 <b>파일</b> 탭으로 바로 넘어가요.</p>
       </section>
 
-      <!-- Slide 2 · 방 이름 자동 분리 -->
+      <!-- Slide 2 · 단체 채팅방 / 개인 채팅 자동 분리 -->
       <section class="ob-slide" data-slide="1">
-        <h2 class="ob-title">방 이름은 자동 분리</h2>
-        <p class="ob-desc"><b>StarLight</b> 연동으로 단톡방(<b>New Age A조</b>)과 개인톡이 방 이름대로 자동으로 나뉘어요.</p>
+        <h2 class="ob-title">단체 채팅방 · 개인 채팅 자동 분리</h2>
+        <p class="ob-desc"><b>방 이름</b>과 <b>보낸 사람</b>을 함께 보고 단톡방과 1:1 개인톡을 자동으로 나눠요.</p>
         <div class="flow-card">
           <div class="flow-step">
             <span class="flow-ico" data-ic="users" data-size="15"></span>
-            <div><b>단톡방 · 개인톡 자동 분리</b><span class="d">시트의 방 이름대로 방 타일이 저절로 생겨요</span></div>
+            <div><b>단체 채팅방</b><span class="d">여러 사람이 보내는 방 · 멤버 이름이 이어진 방 · New Age·생활지도원 방</span></div>
           </div>
           <div class="flow-arrow" data-ic="chevD" data-size="14"></div>
           <div class="flow-step">
-            <span class="flow-ico" data-ic="layers" data-size="15"></span>
-            <div><b>방 타일을 누르면 방 전용 요약</b><span class="d">장소·일정 / 공유된 파일 / 할 일·요청 / 대화 메모</span></div>
+            <span class="flow-ico" data-ic="user" data-size="15"></span>
+            <div><b>개인 채팅</b><span class="d">방 이름과 보낸 사람이 같은 1:1 대화</span></div>
           </div>
         </div>
-        <p class="ob-note">방 타일을 누르면 그 방의 <b>장소·파일·할 일</b> 요약이 바로 열리고, <b>채팅방</b> 버튼으로 돌아와요.</p>
+        <p class="ob-note">방 타일을 누르면 그 방의 <b>장소·파일·할 일</b> 요약이 바로 열리고, 제목 옆 <b>단체</b>·<b>개인</b> 표시로도 구분돼요.</p>
       </section>
 
       <!-- Slide 3 · 확인 완료 & 방 숨기기 -->
@@ -1005,7 +1037,11 @@
     { id:'s21', roomId:'teamguide', sender:'생활지도원', date:'2026-12-22', time:'오전 7:30', order:21, source:'sample', text:'A조 오늘 오전 9시 출석부 확인 부탁합니다. 출석 체크 후 회신 주세요.' },
     { id:'s22', roomId:'teamguide', sender:'생활지도원', date:'2026-12-21', time:'오후 8:20', order:22, source:'sample', text:'A조 생활관 정리 상태 사진 첨부합니다. 파일 확인 부탁드려요.' },
     { id:'s23', roomId:'teamguide', sender:'생활지도원', date:'2026-12-22', time:'오전 8:10', order:23, source:'sample', text:'오늘 A조 점심 배식 당번 확인했습니다.' },
-    { id:'s24', roomId:'newage', sender:'최승일선생님', date:'2026-12-22', time:'오전 10:03', order:24, source:'sample', text:'[파일] 시설물 점검표 (1층, 3층 플레이실, IT룸 전체).hwp' }
+    { id:'s24', roomId:'newage', sender:'최승일선생님', date:'2026-12-22', time:'오전 10:03', order:24, source:'sample', text:'[파일] 시설물 점검표 (1층, 3층 플레이실, IT룸 전체).hwp' },
+    { id:'s25', roomId:'sample_dm', sender:'담당 선생님', date:'2026-12-22', time:'오전 9:40', order:25, source:'sample', text:'오늘 오후 3시 상담 일정 괜찮으실까요? 가능하시면 회신 부탁드려요.' },
+    { id:'s26', roomId:'sample_dm', sender:'담당 선생님', date:'2026-12-21', time:'오후 6:15', order:26, source:'sample', text:'수고 많으셨어요. 오늘 날씨가 많이 추워졌네요. 따뜻하게 입고 다니세요.' },
+    { id:'s27', roomId:'sample_multi', sender:'최유진 선생님', date:'2026-12-22', time:'오전 9:30', order:27, source:'sample', text:'오늘 오후 2시 30분 회의 장소가 2층 회의실로 변경됐습니다. 참석 부탁드려요.' },
+    { id:'s28', roomId:'sample_multi', sender:'김하늘 선생님', date:'2026-12-22', time:'오전 9:10', order:28, source:'sample', text:'[파일] 겨울방학 프로그램 일정표.hwp' }
   ];
 
   /* ================= Defaults ================= */
@@ -1015,7 +1051,9 @@
       { id:'allwork',   kind:'fixed',     name:'전체 업무',  color:'#059669', on:true },
       { id:'visit',     kind:'fixed',     name:'면회관리',   color:'#dc2626', on:true },
       { id:'guide',     kind:'fixed',     name:'생활지도원', color:'#7c3aed', on:true },
-      { id:'teamguide', kind:'teamguide', name:'생활지도원', color:'#d97706', on:true, group:'' }
+      { id:'teamguide', kind:'teamguide', name:'생활지도원', color:'#d97706', on:true, group:'' },
+      { id:'sample_multi', kind:'sheet', name:'김하늘 선생님, 박서준 선생님, 이지우 선생님', sheetName:'김하늘 선생님, 박서준 선생님, 이지우 선생님', color:'#db2777', on:true },
+      { id:'sample_dm',    kind:'sheet', name:'담당 선생님', sheetName:'담당 선생님', color:'#0891b2', on:true }
     ];
   }
   var DEFAULT_KEYWORDS = ['마감', '회신', '준비물', '정산', '일정'];
@@ -1104,6 +1142,7 @@
     }
   };
   var result = { cls:{}, kwHits:{}, dup:{} };
+  var dataVer = 0;
 
   /* ================= DOM refs ================= */
   var $ = function(id){ return document.getElementById(id); };
@@ -1111,7 +1150,7 @@
   function grabEls(){
     ['viewRooms','viewTimeline','viewRoom','roomsScroll','tlScroll','topMeta','livePill','btnRefresh','btnRooms','btnMenu','roomGrid','feedTitle','feedDate','btnHiddenChip','btnTlRefresh','tlTabs','tlList','syncBox',
      'bottomNav','navRooms','navTimeline','navRoomsBadge','navTimelineBadge','fileInput',
-     'btnRoomBack','btnRoomCopy','btnHideRoom','rdIcon','rdName','rdMeta','roomBody',
+     'btnRoomBack','btnRoomCopy','btnHideRoom','rdIcon','rdName','rdKind','rdMeta','roomBody',
      'obBackdrop','obStep','obSkip','obTrack','obDots','obCta','obPrev','obHideChk',
      'sheetMenuBackdrop','mnuLive','mnuLiveSub','mnuFile','mnuPaste','mnuRooms','mnuSettings','mnuHelp','mnuSsamtox',
      'sheetPasteBackdrop','pasteTitle','pasteDesc','pasteInput','fileInfo','pasteRoom','pasteErr','btnSample','btnPasteGo',
@@ -1174,15 +1213,82 @@
     return r.name;
   }
   function roomLabelById(id){ return roomLabel(roomById(id), state.groups); }
+  // 시트에서 만든 방은 name이 20자에서 잘리므로, 분류·표시에는 잘리지 않은 시트 원본 이름을 우선해요.
+  function roomRawLabel(r){
+    if(!r) return '';
+    if(r.kind === 'sheet' && r.sheetName) return String(r.sheetName);
+    return String(roomLabel(r, state.groups) || '');
+  }
+  // 멤버가 쉼표로 3명 이상 이어진 이름 없는 단톡방은 '첫 멤버 외 N명'으로 짧게 보여줘요.
+  function roomShortLabel(r){
+    var full = roomRawLabel(r).trim();
+    var parts = full.split(',').map(function(s){ return s.trim(); }).filter(function(s){ return !!s; });
+    if(parts.length >= 3) return parts[0] + ' 외 ' + (parts.length - 1) + '명';
+    return full;
+  }
   function isRoomOn(m){ var r = roomById(m.roomId); return !r || r.on !== false; }
   function isRoomHidden(id){ return state.hiddenRooms.indexOf(id) >= 0; }
-  function roomKindType(r){
-    if(!r) return 'group';
-    if(r.kind === 'newage' || r.kind === 'teamguide' || r.kind === 'fixed') return 'group';
+
+  /* -------- 단체 채팅방 / 개인 채팅 판별 (방 메시지의 보낸 사람 기준) -------- */
+  var PEER_EDGE_RE = /^[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]+|[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]+$/g;
+  function normPeerName(s){
+    var t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    t = t.replace(PEER_EDGE_RE, '').replace(/\s+/g, ' ').trim();
+    return t.toLowerCase();
+  }
+  var IGNORE_SENDERS = { '알 수 없음':1, '나':1, '보낸 사람':1 };
+  var roomKindPass = { ver: -1, byRoom: {}, types: {} };
+  function roomKindPassReset(){
+    var by = {};
+    for(var i = 0; i < state.messages.length; i++){
+      var m = state.messages[i];
+      var id = m && m.roomId;
+      if(!id) continue;
+      (by[id] = by[id] || []).push(m);
+    }
+    roomKindPass = { ver: dataVer, byRoom: by, types: {} };
+  }
+  function roomKindPassEnsure(){
+    if(roomKindPass.ver !== dataVer) roomKindPassReset();
+  }
+  function roomKindHeuristic(r){
     var n = roomLabel(r, state.groups).replace(/^[^0-9A-Za-z가-힣]+/, '').trim();
     if(/(조|팀|업무|관리|지도원|사무실|행정|공지|회의|위원회|센터|학교|학원|모임|그룹)/.test(n)) return 'group';
     if(/(쌤|샘|선생|님|과장|팀장|원장|주무관|기사|실장|소장|부장|차장|대리|사장|형|누나|언니|오빠|엄마|아빠|마마|이모|삼촌|할머니|할아버지)$/.test(n)) return 'dm';
     return n.length <= 4 ? 'dm' : 'group';
+  }
+  function classifyRoomKind(r, roomMsgs){
+    if(!r) return 'group';
+    if(r.kind === 'newage' || r.kind === 'teamguide' || r.kind === 'fixed') return 'group';
+    var full = roomRawLabel(r);
+    if(full.indexOf(',') >= 0) return 'group';
+    var seen = {}, senders = [];
+    (roomMsgs || []).forEach(function(m){
+      var raw = String(m && m.sender != null ? m.sender : '').trim();
+      if(!raw || IGNORE_SENDERS[raw]) return;
+      var k = normPeerName(raw);
+      if(!k || seen[k]) return;
+      seen[k] = 1; senders.push(k);
+    });
+    if(senders.length >= 2) return 'group';
+    if(senders.length === 1){
+      var nn = normPeerName(full);
+      if(senders[0] === nn || senders[0].replace(/\s+/g, '') === nn.replace(/\s+/g, '')) return 'dm';
+      return 'group';
+    }
+    return roomKindHeuristic(r);
+  }
+  function roomKindType(r, roomMsgs){
+    if(!r) return 'group';
+    var explicit = Object.prototype.toString.call(roomMsgs) === '[object Array]';
+    if(!explicit){
+      roomKindPassEnsure();
+      if(roomKindPass.types[r.id]) return roomKindPass.types[r.id];
+      roomMsgs = roomKindPass.byRoom[r.id] || [];
+    }
+    var kind = classifyRoomKind(r, roomMsgs);
+    if(!explicit) roomKindPass.types[r.id] = kind;
+    return kind;
   }
   function toMinutes(t){
     var m = /^(오전|오후)?\s*(\d{1,2}):(\d{2})/.exec(String(t || '').trim());
@@ -1394,6 +1500,7 @@
   }
 
   function computeResult(){
+    dataVer++;
     var cls = {}, kwHits = {};
     state.messages.forEach(function(m){
       var r = classifyText(m.text, state.keywords);
@@ -1488,37 +1595,58 @@
     el.innerHTML = '<span class="live-dot"></span>자동 연결됨';
   }
 
+  function splitRoomEntries(entries){
+    var groups = [], dms = [];
+    entries.forEach(function(e){ if(roomKindType(e.room) === 'group') groups.push(e); else dms.push(e); });
+    return { groups: groups, dms: dms };
+  }
   function renderTop(){
     var day = timelineDate();
-    var entries = roomEntries();
-    var meta = monthDayKo(day) + ' ' + weekdayKo(day) + ' · 방 ' + entries.length + '개 연결';
+    var sp = splitRoomEntries(roomEntries());
+    var meta = monthDayKo(day) + ' ' + weekdayKo(day) + ' · 단톡 ' + sp.groups.length + ' · 개인 ' + sp.dms.length;
     els.topMeta.textContent = meta;
     renderLivePill();
   }
 
+  function roomTileHtml(e, type){
+    var r = e.room;
+    var full = roomRawLabel(r);
+    var name = roomShortLabel(r);
+    var preview = String(e.latest.text || '').replace(/\s+/g, ' ').trim();
+    var badge = e.unread > 0 ? '<span class="rt-badge ' + (type === 'group' ? 'blue' : 'dark') + '">' + e.unread + '</span>' : '';
+    return '<button type="button" class="room-tile" data-roomtile="' + esc(r.id) + '" data-roomkind="' + type + '" aria-label="' + esc(name) + (type === 'group' ? ' 단체 채팅방' : ' 개인 채팅') + ' 요약 열기">' +
+      '<div class="rt-top"><span class="rt-icon ' + (type === 'group' ? 'ic-blue' : 'ic-slate') + '">' + ic(type === 'group' ? 'users' : 'user', 15) + '</span>' +
+      '<span class="rt-kind ' + type + '">' + (type === 'group' ? '단톡' : '개인') + '</span>' + badge + '</div>' +
+      '<div class="rt-name" title="' + esc(full) + '">' + esc(name) + '</div>' +
+      '<div class="rt-desc">' + esc(preview || '대화 없음') + '</div>' +
+      '</button>';
+  }
+  function roomSectionHtml(title, kind, entries){
+    return '<section class="rs-sec" data-kind="' + kind + '" aria-label="' + title + '">' +
+      '<div class="rs-head"><h2 class="rs-title">' + title + '</h2><span class="rs-count">' + entries.length + '</span></div>' +
+      '<div class="rs-grid">' + entries.map(function(e){ return roomTileHtml(e, kind); }).join('') + '</div>' +
+      '</section>';
+  }
   function renderRoomsGrid(){
     var entries = roomEntries();
     var html = '';
     if(!entries.length){
-      html += '<div class="empty-card span2">아직 감지된 채팅방이 없어요. 실시간 시트를 연결하거나 오른쪽 위 <b>···</b> 메뉴에서 <b>.txt 파일</b>·<b>복사 글</b>로 가져와 보세요.</div>';
+      html += '<div class="empty-card">아직 감지된 채팅방이 없어요. 실시간 시트를 연결하거나 오른쪽 위 <b>···</b> 메뉴에서 <b>.txt 파일</b>·<b>복사 글</b>로 가져와 보세요.</div>';
+    } else {
+      var sp = splitRoomEntries(entries);
+      if(sp.groups.length) html += roomSectionHtml('단체 채팅방', 'group', sp.groups);
+      if(sp.dms.length) html += roomSectionHtml('개인 채팅', 'dm', sp.dms);
     }
-    html += entries.map(function(e){
-      var r = e.room, type = roomKindType(r);
-      var preview = String(e.latest.text || '').replace(/\s+/g, ' ').trim();
-      var badge = e.unread > 0 ? '<span class="rt-badge ' + (type === 'group' ? 'blue' : 'dark') + '">' + e.unread + '</span>' : '';
-      return '<button type="button" class="room-tile" data-roomtile="' + esc(r.id) + '" aria-label="' + esc(roomLabel(r, state.groups)) + ' 방 요약 열기">' +
-        '<div class="rt-top"><span class="rt-icon ' + (type === 'group' ? 'ic-blue' : 'ic-slate') + '">' + ic(type === 'group' ? 'users' : 'user', 15) + '</span>' + badge + '</div>' +
-        '<div class="rt-name">' + esc(roomLabel(r, state.groups)) + '</div>' +
-        '<div class="rt-desc">' + esc(preview || '대화 없음') + '</div>' +
-        '</button>';
-    }).join('');
     var files = fileEntries();
     var fdesc = files.length ? filePreview(files[0].text) : '공유된 파일이 없어요';
-    html += '<button type="button" class="room-tile file-tile" data-filetile="1" aria-label="파일 모아보기">' +
-      '<div class="rt-top"><span class="rt-icon ic-emerald">' + ic('folder', 15) + '</span>' + (files.length ? '<span class="rt-badge emerald">' + files.length + '</span>' : '') + '</div>' +
-      '<div class="rt-name">파일 모아보기</div>' +
-      '<div class="rt-desc">' + esc(fdesc) + '</div>' +
-      '</button>';
+    html += '<section class="rs-sec" data-kind="file" aria-label="모아보기">' +
+      '<div class="rs-head"><h2 class="rs-title">모아보기</h2></div>' +
+      '<button type="button" class="file-strip" data-filetile="1" aria-label="파일 모아보기">' +
+      '<span class="rt-icon ic-emerald">' + ic('folder', 15) + '</span>' +
+      '<span class="fs-main"><span class="fs-title">파일 모아보기</span><span class="fs-desc">' + esc(fdesc) + '</span></span>' +
+      (files.length ? '<span class="rt-badge emerald">' + files.length + '</span>' : '') +
+      '<span class="fs-chev">' + ic('chevR', 16) + '</span>' +
+      '</button></section>';
     els.roomGrid.innerHTML = html;
   }
 
@@ -1535,7 +1663,8 @@
 
   function tlCardHtml(m, isDoneTab){
     var r = roomById(m.roomId);
-    var label = r ? roomLabel(r, state.groups) : '삭제된 방';
+    var fullLabel = r ? roomRawLabel(r) : '삭제된 방';
+    var label = r ? roomShortLabel(r) : '삭제된 방';
     var kind = roomKindType(r);
     var today = todayStr();
     var dateLabel = (m.date && (isDoneTab || m.date !== today)) ? shortDate(m.date) : '';
@@ -1549,7 +1678,7 @@
       '<div class="tl-time"><span class="t">' + esc(timeTxt) + '</span>' + (dateLabel ? '<span class="d">' + esc(dateLabel) + '</span>' : '') + '</div>' +
       '<div class="tl-main">' +
         '<div class="tl-top">' +
-          '<span class="tl-room ' + kind + '">' + ic(kind === 'group' ? 'users' : 'user', 11, 2.1) + '<span>' + esc(label) + '</span></span>' +
+          '<span class="tl-room ' + kind + '" title="' + esc(fullLabel) + '">' + ic(kind === 'group' ? 'users' : 'user', 11, 2.1) + '<span>' + esc(label) + '</span></span>' +
           '<span class="tl-sender">' + esc(senderOf(m)) + '</span>' +
         '</div>' +
         '<div class="tl-text">' + hl(m.text, result.kwHits[m.id]) + '</div>' +
@@ -1673,7 +1802,9 @@
     var kind = roomKindType(r);
     els.rdIcon.className = 'rt-icon lg ' + (kind === 'group' ? 'ic-blue' : 'ic-slate');
     els.rdIcon.innerHTML = ic(kind === 'group' ? 'users' : 'user', 18);
-    els.rdName.textContent = roomLabel(r, state.groups);
+    els.rdName.textContent = roomRawLabel(r);
+    els.rdKind.textContent = kind === 'group' ? '단체' : '개인';
+    els.rdKind.className = 'rd-kind ' + kind;
     var all = sortedMessages(baseMessages().filter(function(m){ return m.roomId === r.id; }));
     var list = undoneOf(all);
     var senders = [];
@@ -1719,7 +1850,7 @@
       : '<button type="button" class="mini-btn" data-hideroom="' + esc(r.id) + '">' + ic('eyeOff', 12, 2) + ' 숨기기</button>';
     return '<div class="room-row">' +
       '<span class="rt-icon sm ' + (kind === 'group' ? 'ic-blue' : 'ic-slate') + '">' + ic(kind === 'group' ? 'users' : 'user', 13) + '</span>' +
-      '<div class="room-info"><div class="room-name">' + esc(roomLabel(r, state.groups)) + '</div>' +
+      '<div class="room-info"><div class="room-name" title="' + esc(roomRawLabel(r)) + '">' + esc(roomShortLabel(r)) + '</div>' +
       '<div class="room-sub">메시지 ' + cnt + '건' + (r.on === false ? ' · 꺼짐' : '') + '</div></div>' +
       btn +
       '</div>';
@@ -1769,7 +1900,7 @@
     if(!list.length) list = state.rooms;
     var cur = els.pasteRoom.value || state.targetRoom;
     els.pasteRoom.innerHTML = list.map(function(r){
-      return '<option value="' + esc(r.id) + '">' + esc(roomLabel(r, state.groups)) + '</option>';
+      return '<option value="' + esc(r.id) + '">' + esc(roomShortLabel(r)) + '</option>';
     }).join('');
     if(list.some(function(r){ return r.id === cur; })) els.pasteRoom.value = cur;
   }
@@ -1946,6 +2077,8 @@
       if(!row || typeof row !== 'object') return;
       var text = String(row.text == null ? '' : row.text).trim();
       if(!text) return;
+      // 매크로드로이드가 실패했을 때 남기는 자리표시자 줄은 무시해요.
+      if(text.toLowerCase() === '[not_text]') return;
       var rawRoom = String(row.room == null ? '' : row.room).trim();
       var rawSender = String(row.sender == null ? '' : row.sender).trim();
       var sender = rawSender || '보낸 사람';
