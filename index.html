@@ -140,6 +140,16 @@
   .room-tag svg{width:11px;height:11px;stroke-width:2;color:#64748B;}
   .row-chev{flex:none;width:16px;height:16px;color:#94A3B8;}
 
+  /* 고정 · 최신 공지 (면회 예약 등 갱신 안내) */
+  .srow.pinned{background:linear-gradient(180deg,#F3F8FF 0%,#FFFFFF 82%);}
+  .srow.pinned .date-pill{background:var(--cobalt);}
+  .srow.pinned .date-pill b{color:#DBEAFE;}
+  .srow.pinned .date-pill span{color:#FFFFFF;}
+  .pin-line{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px;}
+  .pin-line .room-tag{margin-top:0;}
+  .pin-pill{display:inline-flex;align-items:center;gap:3px;font-size:11.5px;font-weight:800;letter-spacing:-.01em;color:#1D4ED8;background:#DBEAFE;border:1px solid #BFDBFE;padding:2px 7px 2px 5px;border-radius:999px;line-height:1.25;white-space:nowrap;}
+  .pin-pill svg{width:11px;height:11px;stroke-width:2.2;color:#2563EB;}
+
   .trow{display:flex;align-items:center;gap:10px;padding:9px 12px;}
   .trow-open{flex:1;min-width:0;display:block;padding:0;margin:0;}
   .trow-main{flex:1;min-width:0;display:block;}
@@ -333,6 +343,32 @@
   .btn-done.restore{background:var(--cobalt-soft);color:var(--cobalt-dark);box-shadow:none;border:1px solid #CFE0FF;}
   .link-all{margin-top:9px;width:100%;display:flex;align-items:center;justify-content:center;gap:4px;min-height:44px;font-size:14.5px;font-weight:800;letter-spacing:-.015em;color:var(--cobalt);}
   .link-all svg{width:16px;height:16px;stroke-width:2.1;}
+
+  /* 원문 보기 시트 — 최신본 변경 하이라이트 · 이전 안내 */
+  .quote-latest-tag{margin-left:auto;font-size:11px;font-weight:800;letter-spacing:-.01em;color:var(--cobalt-dark);background:var(--cobalt-soft);border:1px solid #CFE0FF;padding:2px 7px;border-radius:999px;line-height:1.2;white-space:nowrap;}
+  .chg-box{margin-top:9px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:12px;padding:8px 10px 9px;}
+  .chg-head{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;letter-spacing:-.01em;color:#1D4ED8;line-height:1.2;}
+  .chg-head svg{width:12px;height:12px;}
+  .chg-list{list-style:none;margin:5px 0 0;display:flex;flex-direction:column;gap:3px;}
+  .chg-list li{position:relative;padding-left:11px;font-size:13.5px;font-weight:700;letter-spacing:-.015em;line-height:1.4;color:#0F172A;word-break:keep-all;overflow-wrap:anywhere;white-space:pre-wrap;}
+  .chg-list li::before{content:'';position:absolute;left:1px;top:7px;width:4px;height:4px;border-radius:50%;background:#2563EB;}
+  .chg-list li.chg-more{color:#64748B;font-weight:700;font-size:12px;}
+  .chg-list li.chg-more::before{display:none;}
+  .prev-box{margin-top:9px;border:1px solid #E2E8F0;border-radius:12px;background:#fff;overflow:hidden;}
+  .prev-box > summary{display:flex;align-items:center;gap:5px;min-height:40px;padding:8px 10px;font-size:12.5px;font-weight:800;letter-spacing:-.01em;color:#334155;cursor:pointer;list-style:none;}
+  .prev-box > summary::-webkit-details-marker,.prev-item > summary::-webkit-details-marker{display:none;}
+  .prev-box > summary::marker,.prev-item > summary::marker{content:'';}
+  .prev-chev{display:inline-flex;color:#64748B;transition:transform .16s;}
+  .prev-chev svg{width:14px;height:14px;}
+  .prev-box[open] > summary .prev-chev{transform:rotate(90deg);}
+  .prev-list{border-top:1px solid var(--line-2);}
+  .prev-item + .prev-item{border-top:1px dashed var(--line-2);}
+  .prev-item > summary{list-style:none;cursor:pointer;padding:8px 10px;display:flex;flex-direction:column;gap:2px;}
+  .prev-top{display:flex;align-items:center;gap:6px;}
+  .prev-who{font-size:12px;font-weight:800;color:#1F2937;}
+  .prev-when{font-size:11.5px;font-weight:600;color:#64748B;}
+  .prev-peek{font-size:12.5px;font-weight:600;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .prev-raw{padding:0 10px 9px;font-size:13px;font-weight:600;line-height:1.5;color:#334155;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;}
 
   /* generic sheet content */
   .sheet-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;}
@@ -1046,7 +1082,9 @@
     bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
     phone:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M11 18.5h2"/>',
     play:'<path d="M7 4.5v15l12-7.5z"/>',
-    sheet:'<rect x="4" y="3.5" width="16" height="17" rx="2.6"/><path d="M4 9.2h16M4 14.6h16M9.5 3.5v17M14.5 3.5v17"/>'
+    sheet:'<rect x="4" y="3.5" width="16" height="17" rx="2.6"/><path d="M4 9.2h16M4 14.6h16M9.5 3.5v17M14.5 3.5v17"/>',
+    pin:'<path d="M8.6 3.6h6.8l-.9 5.3 3 3H6.5l3-3-.9-5.3z"/><path d="M12 11.9v8.6"/>',
+    plus:'<path d="M12 5.5v13M5.5 12h13"/>'
   };
   function ic(name, size, sw){
     size = size || 18; sw = sw || 1.85;
@@ -1961,6 +1999,96 @@
     return hit / Math.max(ka.length, kb.length);
   }
 
+  /* ================= Recurring notice detection (면회 예약 · bracketed schedule notices) ================= */
+  var RE_NOTICE_BRACKET = /^\s*[【\[]\s*([^\n\]】]{1,100})\s*[\]】]\s*([\s\S]*)$/;
+  var RE_VISIT_NOTICE = /면회\s*(예약|일정|안내|명단|신청)/;
+  var RE_NOTICE_NOUN = /(면회|예약|식단|당직|일정|시간표|현황|명단|표|안내문|공지문)/;
+  function noticeDateStrip(s){
+    return String(s || '')
+      .replace(/\d{4}\s*[.\-\/년]\s*\d{1,2}\s*[.\-\/월]\s*\d{1,2}\s*일?\.?/g, ' ')
+      .replace(/\d{1,2}\s*월\s*\d{1,2}\s*일/g, ' ')
+      .replace(/\(\s*[월화수목금토일]\s*\)/g, ' ')
+      .replace(/(?:^|\s)\d{1,2}\s*[\/\.]\s*\d{1,2}(?=\s|$)/g, ' ');
+  }
+  function noticePeriodPart(header){
+    var h = String(header || '');
+    var dm = /(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/.exec(h);
+    if(dm) return dm[1] + '-' + pad2(Number(dm[2])) + '-' + pad2(Number(dm[3]));
+    var ym = /(\d{4})\s*년\s*(\d{1,2})\s*월/.exec(h);
+    if(ym) return ym[1] + '-' + pad2(Number(ym[2]));
+    var mm = /(?:^|[^0-9:])(\d{1,2})\s*월/.exec(h);
+    if(mm) return pad2(Number(mm[1]));
+    return '';
+  }
+  function noticeHeaderSegs(header){
+    return noticeDateStrip(header).split(/\s*[\/|·ㆍ]\s*/).map(function(s){ return s.replace(/\s+/g, ' ').trim(); }).filter(function(s){ return s && !/^[\-~.·ㆍ]+$/.test(s); });
+  }
+  function noticeHeaderKey(header){
+    var segs = noticeHeaderSegs(header), pick = '';
+    for(var i = 0; i < segs.length; i++){ if(RE_NOTICE_NOUN.test(segs[i])){ pick = segs[i]; break; } }
+    if(!pick && segs.length) pick = segs[0];
+    pick = pick.replace(/\([^)]*\)/g, ' ').replace(/\d+/g, ' ').replace(/\s+/g, '').trim();
+    return pick;
+  }
+  function noticeTitleFromHeader(header){
+    var segs = noticeHeaderSegs(header);
+    var t = segs.join(' · ').replace(/^[\s·]+|[\s·]+$/g, '');
+    if(t.length > 30){
+      var cut = t.slice(0, 30);
+      var sp = cut.lastIndexOf(' ');
+      if(sp >= 22) cut = cut.slice(0, sp);
+      t = cut.replace(/[\s·]+$/g, '') + '…';
+    }
+    return t;
+  }
+  function noticeMetaOf(m, day){
+    var raw = String(m && m.text != null ? m.text : '').replace(/\r/g, '').trim();
+    if(!raw) return null;
+    var hm = RE_NOTICE_BRACKET.exec(raw);
+    var header = hm ? hm[1].replace(/\s+/g, ' ').trim() : '';
+    var body = hm ? hm[2] : raw;
+    var base = (m && m.date) || day;
+    var isVisit = RE_VISIT_NOTICE.test(header) || (!header && (RE_VISIT_NOTICE.test(body) || /면회\s*예약/.test(raw)));
+    var dinfo = header ? extractDateInfo(header, base) : null;
+    if(!dinfo) dinfo = extractDateInfo(raw, base);
+    var tinfo = header ? extractTimeInfo(header) : extractTimeInfo(raw);
+    if(isVisit && dinfo){
+      return { type:'visit_notice', key:'visit|' + (m.roomId || '') + '|' + dinfo.date, header:header,
+        date:dinfo.date, timeLabel: tinfo ? tinfo.label : '', timeMin: tinfo ? tinfo.minutes : 0,
+        title: header ? noticeTitleFromHeader(header) : '' };
+    }
+    if(hm && header){
+      var core = noticeHeaderKey(header);
+      if(!core || RE_GENERIC_HEADER.test(core)) return null;
+      var period = noticePeriodPart(header) || (dinfo ? dinfo.date : '');
+      return { type:'bracket_notice', key:'notice|' + (m.roomId || '') + '|' + core + '|' + period, header:header,
+        date: dinfo ? dinfo.date : '', timeLabel: tinfo ? tinfo.label : '', timeMin: tinfo ? tinfo.minutes : 0,
+        title: noticeTitleFromHeader(header) };
+    }
+    return null;
+  }
+  function noticeLines(text){
+    return String(text == null ? '' : text).replace(/\r/g, '').split('\n')
+      .map(function(l){ return l.replace(/\s+/g, ' ').trim(); })
+      .filter(function(l){ return l.length > 0; });
+  }
+  function noticeDiff(latestText, prevText){
+    var cur = noticeLines(latestText), old = noticeLines(prevText);
+    var oldMap = {};
+    old.forEach(function(l){ oldMap[l] = 1; });
+    var added = cur.filter(function(l){ return !oldMap[l]; });
+    var seen = {}, out = [];
+    added.forEach(function(l){ if(!seen[l]){ seen[l] = 1; out.push(l); } });
+    return out;
+  }
+  function noticePeek(text){
+    var lines = noticeLines(text);
+    if(lines.length > 1 && /^[【\[]/.test(lines[0])) lines = lines.slice(1);
+    var s = lines.join(' · ');
+    if(s.length > 46) s = s.slice(0, 45) + '…';
+    return s;
+  }
+
   function computeDigest(){
     var day = timelineDate();
     var today = todayStr();
@@ -1968,6 +2096,33 @@
     var asc = dayMsgs.slice().reverse(); // oldest first
     var an = {};
     asc.forEach(function(m){ an[m.id] = analyzeMessage(m, day); });
+
+    // ---- recurring notices: group versions by logical key (same room), keep only the latest version
+    var noticeMeta = {}, noticeByKey = {};
+    var allAsc = sortedMessages(baseMessages()).slice().reverse(); // oldest first (all visible days)
+    allAsc.forEach(function(m){
+      var nm = noticeMetaOf(m, day);
+      if(!nm) return;
+      noticeMeta[m.id] = nm;
+      (noticeByKey[nm.key] = noticeByKey[nm.key] || []).push(m);
+    });
+    var noticeLatest = {};
+    Object.keys(noticeByKey).forEach(function(k){
+      var list = noticeByKey[k].slice().sort(function(a, b){ return sortKey(a).localeCompare(sortKey(b)); });
+      var isVisit = noticeMeta[list[0].id].type === 'visit_notice';
+      if(list.length < 2 && !isVisit) return; // single ordinary bracketed notice → leave as a normal message
+      var latest = list[list.length - 1];
+      list.forEach(function(x, idx){
+        if(!an[x.id]) return;
+        if(idx < list.length - 1){ an[x.id].kind = 'superseded'; an[x.id].supersededBy = latest.id; }
+        else an[x.id].kind = 'sched';
+      });
+      var prevVersions = list.slice(0, -1).map(function(x){
+        return { msgId:x.id, sender:senderOf(x), date:x.date, time:x.time, order:x.order || 0,
+          text:String(x.text == null ? '' : x.text).replace(/\r/g, '').trim() };
+      }).reverse();
+      noticeLatest[latest.id] = { meta: noticeMeta[latest.id], revisions: list.length, prevVersions: prevVersions };
+    });
 
     var schedMsgs = [], taskMsgs = [], fileMsgs = [], chatterMsgs = [];
     asc.forEach(function(m){
@@ -1982,6 +2137,17 @@
     var schedItems = [];
     schedMsgs.forEach(function(m){
       var a = an[m.id];
+      var no = noticeLatest[m.id];
+      if(no){
+        var nm = no.meta;
+        var nd = nm.date || a.date;
+        if(!nd || nd < today) return;
+        var ntitle = nm.title || a.title || buildTitle(cleanText(m.text), [], 'sched');
+        schedItems.push({ type:'sched', msgId: m.id, roomId: m.roomId, sender: senderOf(m), date: nd, dateTop: datePillTop(nd),
+          timeLabel: nm.timeLabel || '', timeMin: nm.timeMin || 0, title: ntitle, order: m.order || 0,
+          pinned: true, noticeType: nm.type, revisions: no.revisions || 1, prevVersions: no.prevVersions || [] });
+        return;
+      }
       if(!a.date || a.date < today) return;
       schedItems.push({ type:'sched', msgId: m.id, roomId: m.roomId, sender: senderOf(m), date: a.date, dateTop: datePillTop(a.date),
         timeLabel: a.timeLabel, timeMin: a.timeMin, title: a.title, order: m.order || 0 });
@@ -1989,7 +2155,7 @@
     (function(){
       var map = {}, out = [];
       schedItems.forEach(function(it){
-        var key = it.roomId + '|' + it.date + '|' + (it.timeLabel || '');
+        var key = it.noticeType ? ('notice|' + it.roomId + '|' + it.date + '|' + it.msgId) : (it.roomId + '|' + it.date + '|' + (it.timeLabel || ''));
         if(map[key]){
           var prev = map[key];
           prev.title = it.title; prev.msgId = it.msgId; prev.sender = it.sender; prev.timeMin = it.timeMin; prev.order = it.order;
@@ -1998,6 +2164,7 @@
       schedItems = out;
     })();
     schedItems.sort(function(a, b){
+      if(!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
       if(a.date !== b.date) return a.date < b.date ? -1 : 1;
       return (a.timeMin - b.timeMin) || (a.order - b.order);
     });
@@ -2160,11 +2327,16 @@
       html += '<div class="sec-head"><span class="sec-ico cobalt">' + ic('cal', 15.5) + '</span><h2>다가올 일정</h2><span class="sec-count cobalt">' + g.openSched.length + '</span><span class="spacer"></span><span class="sec-note">가까운 순</span></div>';
       html += '<div class="card" id="schedCard">';
       g.openSched.forEach(function(it){
-        html += '<button type="button" class="srow" data-src="' + esc(srcKey('sched', it.msgId)) + '" aria-label="' + esc(it.title) + ' 원문 보기">' +
+        var pinHtml = '';
+        if(it.pinned){
+          var pl = (it.revisions && it.revisions >= 2) ? ('고정 · 최신 (' + it.revisions + '회 갱신)') : '고정 · 최신본';
+          pinHtml = '<span class="pin-pill">' + ic('pin', 11, 2.2) + esc(pl) + '</span>';
+        }
+        html += '<button type="button" class="srow' + (it.pinned ? ' pinned' : '') + '" data-src="' + esc(srcKey('sched', it.msgId)) + '" aria-label="' + esc(it.title) + ' 원문 보기">' +
           '<span class="date-pill"><b>' + esc(it.dateTop) + '</b><span>' + esc(datePillBottom(it)) + '</span></span>' +
           '<span class="srow-main"><span class="srow-title">' + esc(it.title) + '</span>' +
-          '<span class="room-tag">' + ic('hash', 11, 2) + esc(roomShortLabel(roomById(it.roomId))) + '</span></span>' +
-          '</button>';
+          '<span class="pin-line">' + pinHtml + '<span class="room-tag">' + ic('hash', 11, 2) + esc(roomShortLabel(roomById(it.roomId))) + '</span></span>' +
+          '</span></button>';
       });
       g.doneSched.forEach(function(it){
         html += '<button type="button" class="trow done sched-done" data-src="' + esc(srcKey('sched', it.msgId)) + '" aria-label="' + esc(it.title) + ' 되살리기">' +
@@ -2366,9 +2538,29 @@
       '<span class="avatar">' + esc(avatarOf(it.sender)) + '</span>' +
       '<span class="sender-name">' + esc(it.sender) + '</span>' +
       '<span class="meta-time">' + esc(timePhrase(m)) + '</span>';
-    var q = '<div class="quote-head">' + ic('quote', 15) + '원문 그대로</div>';
+    var isNotice = src.type === 'sched' && !!it.noticeType;
+    var rawFull = String(m.text == null ? '' : m.text).replace(/\r/g, '').trim();
+    var q = '<div class="quote-head">' + ic('quote', 15) + '원문 그대로' + (isNotice && it.revisions > 1 ? '<span class="quote-latest-tag">최신본</span>' : '') + '</div>';
     q += '<div class="qmsg"><div class="q-top"><span class="avatar sm">' + esc(avatarOf(senderOf(m))) + '</span><span class="q-name">' + esc(senderOf(m)) + '</span><span class="q-time">' + esc(m.time || '') + '</span></div>' +
-      '<div class="q-text">“' + esc(cleanText(m.text)) + '”</div></div>';
+      '<div class="q-text">“' + esc(isNotice ? rawFull : cleanText(m.text)) + '”</div></div>';
+    if(isNotice && it.prevVersions && it.prevVersions.length){
+      var prevs = it.prevVersions;
+      var addedLines = noticeDiff(rawFull, prevs[0].text);
+      if(addedLines.length){
+        q += '<div class="chg-box"><div class="chg-head">' + ic('plus', 12, 2.4) + '이번 갱신에서 추가·변경</div><ul class="chg-list">' +
+          addedLines.slice(0, 6).map(function(l){ return '<li>' + esc(l) + '</li>'; }).join('') +
+          (addedLines.length > 6 ? '<li class="chg-more">외 ' + (addedLines.length - 6) + '줄</li>' : '') +
+          '</ul></div>';
+      }
+      q += '<details class="prev-box" id="srcPrev"><summary><span class="prev-chev">' + ic('chevR', 14, 2.1) + '</span><span>이전 안내 ' + prevs.length + '건</span></summary><div class="prev-list">' +
+        prevs.map(function(p){
+          var pm = msgById(p.msgId);
+          var when = pm ? timePhrase(pm) : ((p.date || '') + ' ' + (p.time || '')).trim();
+          return '<details class="prev-item"><summary><span class="prev-top"><span class="prev-who">' + esc(p.sender) + '</span><span class="prev-when">' + esc(when) + '</span></span>' +
+            '<span class="prev-peek">' + esc(noticePeek(p.text)) + '</span></summary>' +
+            '<div class="prev-raw">' + esc(p.text) + '</div></details>';
+        }).join('') + '</div></details>';
+    }
     if(src.type === 'auto' && it.autoResolved){
       var rm = msgById(it.autoResolved.msgId);
       var rtext = rm ? cleanText(rm.text) : it.autoResolved.text;
@@ -2459,7 +2651,7 @@
     els.rdName.textContent = roomRawLabel(r);
     els.rdName.title = roomRawLabel(r);
     var all = sortedMessages(baseMessages().filter(function(m){ return m.roomId === r.id; }));
-    var list = undoneOf(all);
+    var list = undoneOf(all).filter(function(m){ var a = digest && digest.analyze ? digest.analyze[m.id] : null; return !(a && a.kind === 'superseded'); });
     var senders = [];
     list.forEach(function(m){ var s = senderOf(m); if(senders.indexOf(s) < 0) senders.push(s); });
     var meta = '확인할 메시지가 없어요';
@@ -2639,7 +2831,7 @@
   }
   function buildRoomSummary(roomId){
     var r = roomById(roomId);
-    var list = undoneOf(sortedMessages(baseMessages().filter(function(m){ return m.roomId === roomId; })));
+    var list = undoneOf(sortedMessages(baseMessages().filter(function(m){ return m.roomId === roomId; }))).filter(function(m){ var a = digest && digest.analyze ? digest.analyze[m.id] : null; return !(a && a.kind === 'superseded'); });
     var lines = ['[톡정리 · ' + roomRawLabel(r) + ']'];
     lines.push('확인할 메시지 ' + list.length + '건');
     lines.push('');
