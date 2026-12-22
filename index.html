@@ -154,6 +154,63 @@
   }
   .sync-btn:active{background:var(--accent-soft);}
 
+  /* ---------- Live sheet sync ---------- */
+  .live-bar{
+    background:#fff;border:1px solid #e4e9f2;border-radius:16px;padding:9px 9px 9px 12px;
+    display:flex;align-items:center;gap:8px;flex-shrink:0;min-width:0;
+    box-shadow:0 4px 12px rgba(20,30,60,.03);
+  }
+  .live-bar.on{border-color:#bfe9d6;background:linear-gradient(135deg,#ffffff 0%,#f0fdf7 100%);}
+  .live-dot{width:8px;height:8px;border-radius:99px;background:#94a3b8;flex-shrink:0;}
+  .live-dot.on{background:#10b981;}
+  .live-dot.syncing{background:#2563eb;animation:livePulse 1s infinite;}
+  .live-dot.err{background:#dc2626;}
+  @keyframes livePulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+  .live-txt{flex:1;min-width:0;}
+  .live-title{font-size:12.5px;font-weight:800;color:#141824;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .live-sub{font-size:10.5px;color:var(--muted);font-weight:600;line-height:1.35;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .live-btns{display:flex;gap:5px;flex-shrink:0;}
+  .live-btn{
+    min-height:38px;padding:0 9px;border-radius:10px;font-size:11px;font-weight:800;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;
+    background:#f4f6fa;border:1px solid var(--line);color:#3d475d;
+  }
+  .live-btn.primary{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);}
+  .live-btn:active{transform:scale(.97);}
+  .live-btn:disabled{opacity:.55;}
+
+  /* ---------- Sender filter ---------- */
+  .sender-box{display:flex;align-items:center;gap:6px;min-width:0;flex-shrink:0;}
+  .sender-label{font-size:11px;font-weight:800;color:#475569;flex-shrink:0;}
+  .sender-row{display:flex;flex-wrap:wrap;gap:6px;min-width:0;flex:1;align-items:center;}
+  .schip{
+    display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border-radius:999px;
+    background:#fff;border:1px solid #e0e6f0;font-size:11.5px;font-weight:700;color:#3d475d;
+    white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;
+  }
+  .schip.on{background:#141824;color:#fff;border-color:#141824;}
+  .schip:active{transform:scale(.97);}
+  .sender-more{font-size:11px;font-weight:700;color:var(--muted);padding:0 4px;display:inline-flex;align-items:center;min-height:36px;}
+
+  /* ---------- Live sheet modal ---------- */
+  .live-status{
+    margin-top:11px;background:#f6f8fc;border:1px solid #e4eaf4;border-radius:14px;padding:10px 12px;
+    font-size:11.5px;color:#3f4a62;line-height:1.5;font-weight:600;word-break:break-word;
+  }
+  .live-status.ok{background:#f0fdf7;border-color:#bfe9d6;color:#065f46;}
+  .live-status.err{background:var(--danger-soft);border-color:var(--danger-line);color:#991b1b;}
+  .live-status b{font-weight:800;}
+  .live-toggle{
+    display:flex;align-items:center;gap:8px;margin-top:10px;min-height:44px;
+    font-size:11.5px;color:#3d475d;font-weight:600;cursor:pointer;line-height:1.45;
+  }
+  .live-toggle input{position:absolute;opacity:0;width:1px;height:1px;}
+  .live-toggle input:checked + .chk-ui{background:var(--accent);border-color:var(--accent);color:#fff;}
+  .live-actions{display:flex;flex-direction:column;gap:7px;margin-top:11px;}
+  .live-actions .row{display:flex;gap:7px;}
+  .live-actions .row .btn-soft{flex:1;}
+  .live-actions .btn-dark{width:100%;}
+
   /* ---------- Bottom floating bar ---------- */
   .fab-wrap{
     position:absolute;left:0;right:0;bottom:0;z-index:5;
@@ -499,6 +556,7 @@
       </div>
     </header>
     <main class="body" id="homeBody">
+      <div class="live-bar" id="liveBar"></div>
       <div class="rooms-row" id="roomChips"></div>
       <div class="hero-card" id="heroCard"></div>
       <div class="search">
@@ -507,6 +565,10 @@
         <button class="search-clear hidden" id="searchClear" type="button" aria-label="검색 지우기" data-ic="x" data-size="15"></button>
       </div>
       <div class="search-note hidden" id="searchNote"></div>
+      <div class="sender-box hidden" id="senderBox">
+        <span class="sender-label">보낸 사람</span>
+        <div class="sender-row" id="senderRow"></div>
+      </div>
       <div class="cat-grid" id="catGrid"></div>
       <div class="empty-card hidden" id="emptyCard"></div>
       <div class="sync-box" id="syncBox"></div>
@@ -704,6 +766,11 @@
       <p class="set-hint">포함된 대화는 노랗게 표시되고 공지·중요 분류에 반영돼요.</p>
     </div>
     <div class="set-section">
+      <div class="set-title">실시간 시트 연결 <span class="field-sub" id="setLiveState">미연결</span></div>
+      <p class="set-hint">구글 시트에 쌓이는 카톡 알림을 앱을 열 때마다 자동으로 불러와 정리해요.</p>
+      <button class="btn-soft full" id="btnOpenLiveFromSettings" type="button" style="margin-top:8px">실시간 시트 연결 · 새로고침 설정</button>
+    </div>
+    <div class="set-section">
       <div class="set-title">방 관리</div>
       <button class="btn-soft full" id="btnOpenRoomsFromSettings" type="button">방 추가 · 수정 · 색상 · 삭제</button>
     </div>
@@ -711,7 +778,7 @@
       <button class="btn-soft full" id="btnReopenOb" type="button">사용법 다시 보기</button>
       <button class="btn-danger-soft full" id="btnClearAll" type="button">전체 대화 비우기</button>
     </div>
-    <p class="set-foot">이 앱은 이 브라우저 안에서만 동작하고 서버로 아무것도 보내지 않아요. 저장 위치: 이 기기의 브라우저 저장소(localStorage).</p>
+    <p class="set-foot">대화는 이 브라우저 안에서 정리돼요. 실시간 시트 연결을 켠 경우에만 내가 입력한 구글 시트 주소로 요청해요. 저장 위치: 이 기기의 브라우저 저장소(localStorage).</p>
   </div>
 </div>
 
@@ -730,6 +797,39 @@
     </ol>
     <a class="link-btn" href="https://ssamtox.xn--9y2br3k43n.kr">쌤톡스 공식 페이지 열기 <span data-ic="external" data-size="15"></span></a>
     <p class="set-foot">웹 브라우저는 OS 보안상 카톡 알림 자동 수집이 안 돼요. <b>.txt</b>/복사 글로 가져오며, <b>+ 방 추가</b>한 방도 6칸 자동 분류에 똑같이 들어가요.</p>
+  </div>
+</div>
+
+<!-- ============ LIVE SHEET SHEET ============ -->
+<div class="sheet-backdrop hidden" id="sheetLiveBackdrop">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="liveTitle">
+    <div class="sheet-head">
+      <h3 id="liveTitle">실시간 시트 연결</h3>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="닫기" data-ic="x" data-size="17"></button>
+    </div>
+    <p class="sheet-desc">구글 시트에 카톡 알림이 쌓이면 이 앱이 열 때마다 자동으로 불러와 6칸으로 정리해요. 주소와 키는 <b>이 기기 브라우저에만</b> 저장돼요.</p>
+    <div class="field">
+      <label class="field-label" for="liveUrlInput">Apps Script 웹 앱 URL</label>
+      <input id="liveUrlInput" class="text-input" type="url" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+    </div>
+    <div class="field">
+      <label class="field-label" for="liveKeyInput">연결 키 <span class="field-sub">Apps Script에 넣은 비밀 키와 똑같이</span></label>
+      <input id="liveKeyInput" class="text-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="연결 키 입력">
+    </div>
+    <div class="err hidden" id="liveErr"></div>
+    <div class="live-status" id="liveStatusBox"></div>
+    <label class="live-toggle">
+      <input type="checkbox" id="liveAutoChk">
+      <span class="chk-ui" data-ic="check" data-size="12"></span>
+      <span>1분마다 자동 새로고침 (앱을 열어 둔 동안 1분마다 새 카톡을 확인해요)</span>
+    </label>
+    <div class="live-actions">
+      <div class="row">
+        <button class="btn-soft" id="btnLiveTest" type="button">연결 테스트</button>
+        <button class="btn-soft" id="btnLiveDisconnect" type="button">연결 해제</button>
+      </div>
+      <button class="btn-dark" id="btnLiveSave" type="button">저장하고 자동 연결</button>
+    </div>
   </div>
 </div>
 
@@ -795,6 +895,7 @@
     message:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="13" y2="13"/>',
     layers:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
     info:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
+    refresh:'<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>',
     play:'<polygon points="5 3 19 12 5 21 5 3"/>'
   };
 
@@ -817,7 +918,13 @@
     rooms: 'talksort_rooms_v1',
     kw: 'talksort_keywords_v1',
     msgs: 'talksort_messages_v1',
-    checked: 'talksort_checked_v1'
+    checked: 'talksort_checked_v1',
+    liveUrl: 'talksort_live_url_v1',
+    liveKey: 'talksort_live_key_v1',
+    liveAuto: 'talksort_live_auto_v1',
+    liveLast: 'talksort_live_last_v1',
+    liveDismissed: 'talksort_live_dismissed_v1',
+    liveHiddenRooms: 'talksort_live_hidden_rooms_v1'
   };
   var TEAMS = ['A조', 'B조', 'C조', 'D조'];
   var COLORS = ['#2563eb', '#059669', '#dc2626', '#7c3aed', '#d97706', '#0891b2', '#db2777', '#475569'];
@@ -896,7 +1003,8 @@
               name: r.name || (d ? d.name : '방'),
               color: r.color || (d ? d.color : COLORS[0]),
               on: r.on !== false,
-              group: TEAMS.indexOf(r.group) >= 0 ? r.group : ''
+              group: TEAMS.indexOf(r.group) >= 0 ? r.group : '',
+              sheetName: typeof r.sheetName === 'string' ? r.sheetName : ''
             };
           });
         }
@@ -919,6 +1027,11 @@
     if(raw !== null){ try{ var o = JSON.parse(raw); if(o && typeof o === 'object') return o; }catch(e){} }
     return {};
   }
+  function loadStrArray(key){
+    var raw = lsGet(key);
+    if(raw !== null){ try{ var a = JSON.parse(raw); if(Array.isArray(a)) return a.filter(function(x){ return typeof x === 'string'; }); }catch(e){} }
+    return [];
+  }
 
   var state = {
     groups: loadGroups(),
@@ -927,6 +1040,7 @@
     messages: loadMessages(),
     checked: loadChecked(),
     activeRoom: 'all',
+    sentFilter: 'all',
     search: '',
     view: 'home',
     detailType: null,
@@ -938,7 +1052,19 @@
     targetRoom: '',
     newRoomColor: COLORS[3],
     roomEditId: null,
-    colorEditId: null
+    colorEditId: null,
+    live: {
+      url: lsGet(KEYS.liveUrl) || '',
+      key: lsGet(KEYS.liveKey) || '',
+      auto: lsGet(KEYS.liveAuto) === '1',
+      status: 'idle',
+      lastSyncAt: Number(lsGet(KEYS.liveLast) || 0) || 0,
+      lastAttemptAt: 0,
+      lastError: '',
+      count: 0,
+      dismissed: loadStrArray(KEYS.liveDismissed),
+      hiddenRooms: loadStrArray(KEYS.liveHiddenRooms)
+    }
   };
   var result = { cls:{}, kwHits:{}, dup:{} };
 
@@ -947,6 +1073,7 @@
   var els = {};
   function grabEls(){
     ['viewHome','viewDetail','homeBody','detailBody','roomChips','heroCard','searchInput','searchClear','searchNote','catGrid','emptyCard','syncBox',
+     'liveBar','senderBox','senderRow','sheetLiveBackdrop','liveUrlInput','liveKeyInput','liveErr','liveStatusBox','liveAutoChk','btnLiveTest','btnLiveDisconnect','btnLiveSave','btnOpenLiveFromSettings','setLiveState',
      'detailTitle','detailSub','detailTabs','detailSearchNote','detailList','kwBox',
      'btnRooms','btnHelp','btnFile','btnPaste','btnSettings','fileInput','btnBack','btnCopyTop','btnCtxAll','btnSummary','btnClear',
      'obBackdrop','obStep','obSkip','obTrack','obDots','obCta','obHideChk','obTeams','obRooms','obRoomHint','obAddName','obAddBtn','obAddErr','obGrid6',
@@ -962,7 +1089,7 @@
   function saveRooms(){ lsSet(KEYS.rooms, JSON.stringify(state.rooms)); }
   function saveKeywords(){ lsSet(KEYS.kw, JSON.stringify(state.keywords)); }
   function saveChecked(){ lsSet(KEYS.checked, JSON.stringify(state.checked)); }
-  function persistMessages(){ lsSet(KEYS.msgs, JSON.stringify(state.messages)); }
+  function persistMessages(){ lsSet(KEYS.msgs, JSON.stringify(state.messages.filter(function(m){ return m.source !== 'live'; }))); }
 
   /* ================= Utility ================= */
   function esc(s){
@@ -1210,7 +1337,11 @@
     var cls = {}, kwHits = {};
     state.messages.forEach(function(m){
       var r = classifyText(m.text, state.keywords);
-      cls[m.id] = r.cls;
+      var c = r.cls;
+      if(m.serverCat && TYPE_BY_ID[m.serverCat]){
+        c = { primary: m.serverCat, extra: [], scores: c.scores, server: true };
+      }
+      cls[m.id] = c;
       kwHits[m.id] = r.hits;
     });
     var active = state.messages.filter(function(m){ return isRoomOn(m); });
@@ -1234,9 +1365,11 @@
     }
     return q.toLowerCase().split(/\s+/).every(function(part){ return hay.indexOf(part) >= 0; });
   }
+  function senderOf(m){ var s = String(m.sender || '').trim(); return s || '보낸 사람'; }
+  function matchSender(m){ return state.sentFilter === 'all' || senderOf(m) === state.sentFilter; }
   function scopedMessages(roomId, q){
     return state.messages.filter(function(m){
-      return (roomId === 'all' || m.roomId === roomId) && isRoomOn(m) && matchesSearch(m, q);
+      return (roomId === 'all' || m.roomId === roomId) && isRoomOn(m) && matchSender(m) && matchesSearch(m, q);
     });
   }
   function countByType(list){
@@ -1266,17 +1399,104 @@
     els.roomChips.innerHTML = html;
   }
 
+  function isLiveConnected(){ return !!(state.live.url && state.live.key); }
+  function fmtClock(ts){
+    var d = new Date(ts);
+    var h = d.getHours();
+    return (h < 12 ? '오전 ' : '오후 ') + (h % 12 || 12) + ':' + pad2(d.getMinutes());
+  }
+
+  function renderLiveBar(){
+    var el = els.liveBar;
+    if(!el) return;
+    var L = state.live;
+    if(!isLiveConnected()){
+      el.className = 'live-bar';
+      el.innerHTML = '<span class="live-dot"></span>' +
+        '<div class="live-txt"><div class="live-title">실시간 자동 정리 · 미연결</div><div class="live-sub">구글 시트와 연결하면 새 카톡을 열 때마다 자동으로 불러와요</div></div>' +
+        '<div class="live-btns"><button type="button" class="live-btn primary" id="btnLiveOpen">실시간 연결</button></div>';
+      return;
+    }
+    var dotCls = L.status === 'syncing' ? 'syncing' : (L.status === 'error' ? 'err' : 'on');
+    var title, sub;
+    if(L.status === 'syncing'){
+      title = '불러오는 중…';
+      sub = '구글 시트에서 최신 카톡을 불러오고 있어요';
+    } else if(L.status === 'error'){
+      title = '동기화 실패 · 다시 시도';
+      sub = L.lastError || '연결 설정을 확인해 주세요';
+    } else {
+      title = '자동 연결됨';
+      sub = (L.lastSyncAt ? ('동기화 ' + fmtClock(L.lastSyncAt) + ' · ') : '') + '실시간 대화 ' + L.count + '건';
+    }
+    el.className = 'live-bar on';
+    el.innerHTML = '<span class="live-dot ' + dotCls + '"></span>' +
+      '<div class="live-txt"><div class="live-title">' + esc(title) + '</div><div class="live-sub">' + esc(sub) + '</div></div>' +
+      '<div class="live-btns">' +
+        '<button type="button" class="live-btn primary" id="btnLiveOpen">실시간 연결</button>' +
+        '<button type="button" class="live-btn" id="btnLiveRefresh"' + (L.status === 'syncing' ? ' disabled' : '') + '>' + ic('refresh', 13) + ' 새로고침</button>' +
+      '</div>';
+  }
+
+  function renderSenderBox(){
+    if(!els.senderBox || !els.senderRow) return;
+    var base = state.messages.filter(function(m){
+      return (state.activeRoom === 'all' || m.roomId === state.activeRoom) && isRoomOn(m) && matchesSearch(m, state.search);
+    });
+    var counts = {}, order = [];
+    base.forEach(function(m){
+      var s = senderOf(m);
+      if(!(s in counts)){ counts[s] = 0; order.push(s); }
+      counts[s]++;
+    });
+    if(state.sentFilter !== 'all' && !(state.sentFilter in counts)) state.sentFilter = 'all';
+    if(order.length < 2){ els.senderBox.classList.add('hidden'); els.senderRow.innerHTML = ''; return; }
+    order.sort(function(a, b){ return counts[b] - counts[a]; });
+    var show = order.slice(0, 14);
+    if(state.sentFilter !== 'all' && show.indexOf(state.sentFilter) < 0) show = [state.sentFilter].concat(show.slice(0, 13));
+    var html = '<button type="button" class="schip' + (state.sentFilter === 'all' ? ' on' : '') + '" data-sender="all">전체</button>';
+    html += show.map(function(s){
+      return '<button type="button" class="schip' + (state.sentFilter === s ? ' on' : '') + '" data-sender="' + esc(s) + '">' + esc(s) + '</button>';
+    }).join('');
+    if(order.length > show.length) html += '<span class="sender-more">+' + (order.length - show.length) + '</span>';
+    els.senderRow.innerHTML = html;
+    els.senderBox.classList.remove('hidden');
+  }
+
   function renderSyncBox(){
+    if(isLiveConnected()){
+      var L = state.live;
+      var line = L.status === 'error'
+        ? ('<b>마지막 동기화 실패</b> · ' + esc(L.lastError || '연결을 확인해 주세요'))
+        : ((L.status === 'syncing' ? '불러오는 중…' : ('마지막 동기화 <b>' + (L.lastSyncAt ? fmtClock(L.lastSyncAt) : '아직 없음') + '</b>')) + ' · 실시간 대화 <b>' + L.count + '건</b>');
+      els.syncBox.innerHTML =
+        '<div class="sync-row">' +
+          '<span class="sync-ico">' + ic('link', 19) + '</span>' +
+          '<div class="sync-text">' +
+            '<div class="sync-title">실시간 시트 자동 정리 중</div>' +
+            '<div class="sync-sub">카톡이 올 때마다 구글 시트에 쌓이고, 앱을 열거나 이 탭으로 돌아오면 자동으로 불러와 6칸으로 정리해요.</div>' +
+            '<div class="sync-sub" style="margin-top:4px">' + line + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+          '<button type="button" class="sync-btn" id="btnLiveRefresh2">' + ic('refresh', 14) + ' 지금 새로고침</button>' +
+          '<button type="button" class="sync-btn" id="btnLiveConn2">' + ic('gear', 14) + ' 연결 설정</button>' +
+        '</div>';
+      return;
+    }
     els.syncBox.innerHTML =
       '<div class="sync-row">' +
-        '<span class="sync-ico">' + ic('monitor', 19) + '</span>' +
+        '<span class="sync-ico">' + ic('link', 19) + '</span>' +
         '<div class="sync-text">' +
-          '<div class="sync-title">알림 자동 수집 안내</div>' +
-          '<div class="sync-sub">웹 브라우저는 OS 보안상 카톡 알림 자동 수집이 안 돼요. <b>.txt</b> 내보내기나 복사 글로 가져와 6칸으로 정리해요.</div>' +
-          '<div class="sync-sub" style="margin-top:4px">폰에서는 무료 앱 <b>쌤톡스</b>로 알림을 모아 복사해 붙여넣어요.</div>' +
+          '<div class="sync-title">카톡 실시간 자동 정리</div>' +
+          '<div class="sync-sub">구글 시트와 한 번만 연결하면 카톡이 올 때마다 앱을 열거나 새로고침할 때 자동으로 불러와 6칸으로 정리해요.</div>' +
+          '<div class="sync-sub" style="margin-top:4px">연결 전에도 아래 <b>.txt</b>·<b>복사 글</b>로 정리할 수 있고, 폰에서는 <b>쌤톡스</b>로 알림을 모아 붙여넣을 수 있어요.</div>' +
         '</div>' +
       '</div>' +
-      '<button type="button" class="sync-btn" id="btnSsamtox">' + ic('bell', 14) + ' 쌤톡스 안내</button>';
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        '<button type="button" class="sync-btn" id="btnLiveOpen2">' + ic('link', 14) + ' 실시간 시트 연결</button>' +
+        '<button type="button" class="sync-btn" id="btnSsamtox">' + ic('bell', 14) + ' 쌤톡스 안내</button>' +
+      '</div>';
   }
 
   function renderHome(){
@@ -1309,6 +1529,8 @@
     } else {
       els.emptyCard.classList.add('hidden');
     }
+    renderLiveBar();
+    renderSenderBox();
     renderSyncBox();
   }
 
@@ -1362,7 +1584,7 @@
         (dup ? '<span class="dup-badge">' + dup.count + '개 방 중복</span>' : '<span class="msg-time">' + esc(m.time || '') + '</span>') +
       '</div>' +
       '<div class="msg-text">' + hl(m.text, result.kwHits[m.id]) + '</div>' +
-      '<div class="msg-meta">' + esc(m.sender || '') + ' · ' + esc(dateKo(m.date)) + (m.time ? ' ' + esc(m.time) : '') + (m.source === 'sample' ? ' · 샘플' : '') + '</div>' +
+      '<div class="msg-meta">' + esc(m.sender || '') + ' · ' + esc(dateKo(m.date)) + (m.time ? ' ' + esc(m.time) : '') + (m.source === 'sample' ? ' · 샘플' : (m.source === 'live' ? ' · 실시간' : '')) + '</div>' +
       '<div class="msg-foot">' +
         '<div class="tags">' + tags + '</div>' +
         '<button type="button" class="check-pill' + (done ? '' : ' todo') + '" data-check="' + esc(m.id) + '" aria-pressed="' + (done ? 'true' : 'false') + '">' + (done ? ic('check', 12, 2.4) + ' 완료' : ic('square', 12, 2.2) + ' 체크') + '</button>' +
@@ -1442,6 +1664,7 @@
     els.roomList.innerHTML = state.rooms.map(function(r){
       var label = roomLabel(r, state.groups);
       var custom = r.kind === 'custom';
+      var sheetRoom = r.kind === 'sheet';
       var editing = state.roomEditId === r.id;
       var nameHtml = editing
         ? '<div class="room-edit"><input class="text-input sm" id="roomEditInput" maxlength="20" value="' + esc(r.name) + '" aria-label="방 이름"><button type="button" class="btn-soft sm" data-roomedit-save="' + esc(r.id) + '">저장</button></div>'
@@ -1452,12 +1675,16 @@
       } else if(r.kind === 'newage'){
         sub = '<div class="room-sub">기본 방 · 내 조 선택(' + esc(teamLabel(state.groups) || '미선택') + ')에 따라 자동 변경</div>';
       } else {
-        sub = '<div class="room-sub">' + (custom ? '직접 추가한 방' : '기본 방') + '</div>';
+        sub = '<div class="room-sub">' + (custom ? '직접 추가한 방' : (sheetRoom ? '실시간 시트에서 자동 추가' : '기본 방')) + '</div>';
       }
       var extra = '';
       if(custom){
         extra = '<div class="room-extra">' +
           '<button type="button" class="mini-btn" data-roomedit="' + esc(r.id) + '">' + ic('edit', 13) + ' 이름 수정</button>' +
+          '<button type="button" class="mini-btn danger" data-roomdel="' + esc(r.id) + '">' + ic('trash', 13) + ' 삭제</button>' +
+        '</div>';
+      } else if(sheetRoom){
+        extra = '<div class="room-extra">' +
           '<button type="button" class="mini-btn danger" data-roomdel="' + esc(r.id) + '">' + ic('trash', 13) + ' 삭제</button>' +
         '</div>';
       }
@@ -1494,6 +1721,11 @@
           return '<span class="kw">' + esc(k) + '<button type="button" class="kw-x" data-kwdel="' + esc(k) + '" aria-label="' + esc(k) + ' 삭제">' + ic('x', 11, 2.2) + '</button></span>';
         }).join('')
       : '<span class="kw-empty">등록된 키워드가 없어요.</span>';
+    if(els.setLiveState){
+      els.setLiveState.textContent = isLiveConnected()
+        ? ('연결됨' + (state.live.lastSyncAt ? ' · ' + fmtClock(state.live.lastSyncAt) : ''))
+        : '미연결';
+    }
   }
 
   function renderRoomSelect(){
@@ -1545,7 +1777,7 @@
       return '<div class="preset-wrap">' +
         '<button type="button" class="preset-row' + (r.on ? ' on' : '') + '" data-obroom="' + esc(r.id) + '" aria-pressed="' + (r.on ? 'true' : 'false') + '">' +
           '<span class="preset-left"><span class="pchk">' + (r.on ? ic('check', 11, 3) : '') + '</span><span class="rdot" style="background:' + r.color + '"></span><span class="preset-name">' + esc(label) + '</span></span>' +
-          '<span class="preset-kind">' + (r.kind === 'custom' ? '직접 추가' : '기본') + '</span>' +
+          '<span class="preset-kind">' + (r.kind === 'sheet' ? '실시간' : (r.kind === 'custom' ? '직접 추가' : '기본')) + '</span>' +
         '</button>' + sub +
       '</div>';
     }).join('');
@@ -1578,7 +1810,7 @@
   }
 
   /* ================= Sheets / confirm ================= */
-  var SHEETS = ['sheetPasteBackdrop', 'sheetRoomsBackdrop', 'sheetSettingsBackdrop', 'sheetSsamtoxBackdrop', 'sheetCopyBackdrop'];
+  var SHEETS = ['sheetPasteBackdrop', 'sheetRoomsBackdrop', 'sheetSettingsBackdrop', 'sheetSsamtoxBackdrop', 'sheetCopyBackdrop', 'sheetLiveBackdrop'];
   function closeSheets(){
     SHEETS.forEach(function(id){ var el = $(id); if(el) el.classList.add('hidden'); });
   }
@@ -1659,6 +1891,298 @@
     }
   }
 
+  /* ================= Live sheet sync ================= */
+  // 실시간 시트 연결에서 사용자가 직접 입력한 웹 앱 URL·연결 키만 사용해요.
+  // URL·키는 이 브라우저 localStorage에만 저장되고, 응답 row는 화면을 위해 메모리에만 둘러요.
+  var LIVE_LIMIT = 300;
+  var liveSyncing = null;
+  var liveTimer = null;
+
+  function normRoomName(s){ return String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ' '); }
+  function hashStr(s){
+    var h = 5381, str = String(s == null ? '' : s);
+    for(var i = 0; i < str.length; i++){ h = ((h << 5) + h + str.charCodeAt(i)) | 0; }
+    return (h >>> 0).toString(36);
+  }
+  var CAT_MAP = {
+    '일정약속':'sched', '일정':'sched',
+    '할일요청':'todo', '할일':'todo',
+    '공지중요':'notice', '공지':'notice',
+    '링크자료':'link', '링크':'link',
+    '계좌금액':'money', '계좌':'money',
+    '일반':'chat', '일반대화':'chat'
+  };
+  function categoryToType(cat){
+    var k = String(cat || '').replace(/[\s·・.\-_/()\[\]]/g, '');
+    return CAT_MAP[k] || null;
+  }
+  function parseSheetTime(raw){
+    var s = String(raw == null ? '' : raw).trim();
+    var m = /^(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})[ T](\d{1,2}):(\d{2})/.exec(s);
+    if(m){
+      return { date: m[1] + '-' + pad2(Number(m[2])) + '-' + pad2(Number(m[3])), time: to12h(Number(m[4]), m[5]) };
+    }
+    var d = new Date(s);
+    if(s && !isNaN(d.getTime())){
+      return { date: d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()), time: to12h(d.getHours(), pad2(d.getMinutes())) };
+    }
+    return { date: todayStr(), time: '' };
+  }
+  function resolveLiveRoom(name){
+    var raw = String(name == null ? '' : name).trim() || '실시간 수집';
+    var norm = normRoomName(raw);
+    for(var i = 0; i < state.rooms.length; i++){
+      var r = state.rooms[i];
+      if(normRoomName(r.name) === norm || normRoomName(roomLabel(r, state.groups)) === norm || (r.sheetName && normRoomName(r.sheetName) === norm)) return r.id;
+    }
+    var id = 'sheet_' + hashStr(norm);
+    if(!state.rooms.some(function(x){ return x.id === id; })){
+      state.rooms.push({ id: id, kind: 'sheet', name: raw.slice(0, 20), sheetName: raw, color: COLORS[state.rooms.length % COLORS.length], on: true });
+      saveRooms();
+    }
+    return id;
+  }
+  function applyLiveRows(rows){
+    var live = [];
+    var seen = {};
+    var hidden = state.live.hiddenRooms || [];
+    rows.forEach(function(row, idx){
+      if(!row || typeof row !== 'object') return;
+      var text = String(row.text == null ? '' : row.text).trim();
+      if(!text) return;
+      var roomName = String(row.room == null ? '' : row.room).trim() || '실시간 수집';
+      var rn = normRoomName(roomName);
+      if(hidden.indexOf(rn) >= 0) return;
+      var roomId = resolveLiveRoom(roomName);
+      if(!roomId) return;
+      var sender = String(row.sender == null ? '' : row.sender).trim() || '보낸 사람';
+      var t = parseSheetTime(row.time);
+      var base = 'live_' + hashStr([String(row.time == null ? '' : row.time), roomName, sender, text].join('|'));
+      var id = base, n = 1;
+      while(seen[id]){ n++; id = base + '_' + n; }
+      seen[id] = 1;
+      if(state.live.dismissed.indexOf(id) >= 0) return;
+      live.push({
+        id: id, roomId: roomId, sender: sender, date: t.date, time: t.time,
+        order: Math.max(1, 100000 - idx), text: text, source: 'live',
+        serverCat: categoryToType(row.category), rawCategory: String(row.category == null ? '' : row.category)
+      });
+    });
+    var manual = state.messages.filter(function(m){ return m.source !== 'live'; });
+    state.messages = manual.concat(live);
+    var ids = {};
+    state.messages.forEach(function(m){ ids[m.id] = 1; });
+    Object.keys(state.checked).forEach(function(id){ if(!ids[id]) delete state.checked[id]; });
+    saveChecked();
+  }
+
+  function buildSheetUrl(baseUrl, key, limit){
+    var u = String(baseUrl || '').trim();
+    var sep = u.indexOf('?') >= 0 ? '&' : '?';
+    return u + sep + 'key=' + encodeURIComponent(key) + '&limit=' + encodeURIComponent(limit || LIVE_LIMIT);
+  }
+  function normalizeSheetData(data){
+    function appErr(msg){ var e = new Error(msg); e.isAppError = true; return e; }
+    if(data == null || typeof data !== 'object') throw appErr('시트 응답을 읽지 못했어요.');
+    if(data.ok === false){
+      if(data.error === 'unauthorized') throw appErr('연결 키가 맞지 않아요. Apps Script에 넣은 키와 같은지 확인해 주세요.');
+      throw appErr('시트 응답 오류: ' + (data.error || '알 수 없음'));
+    }
+    if(!Array.isArray(data.rows)) throw appErr('시트 응답에 rows가 없어요. Apps Script의 doGet 코드와 배포를 확인해 주세요.');
+    return data.rows;
+  }
+  function fetchJsonDirect(url, timeoutMs){
+    return new Promise(function(resolve, reject){
+      var done = false;
+      var timer = setTimeout(function(){ if(!done){ done = true; reject(new Error('timeout')); } }, timeoutMs || 9000);
+      if(typeof fetch !== 'function'){ clearTimeout(timer); reject(new Error('no fetch')); return; }
+      fetch(url, { method: 'GET', mode: 'cors', cache: 'no-store', credentials: 'omit' }).then(function(res){
+        if(!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      }).then(function(txt){
+        if(done) return;
+        var data;
+        try{ data = JSON.parse(txt); }catch(e){ throw new Error('JSON 파싱 실패'); }
+        done = true; clearTimeout(timer); resolve(data);
+      }).catch(function(err){
+        if(done) return;
+        done = true; clearTimeout(timer); reject(err);
+      });
+    });
+  }
+  var jsonpSeq = 0;
+  function fetchJsonJsonp(url, timeoutMs){
+    return new Promise(function(resolve, reject){
+      var cbName = '__talksortJsonp_' + (++jsonpSeq) + '_' + Date.now();
+      var script = document.createElement('script');
+      var done = false;
+      function cleanup(){
+        try{ delete window[cbName]; }catch(e){ window[cbName] = undefined; }
+        if(script.parentNode) script.parentNode.removeChild(script);
+      }
+      var timer = setTimeout(function(){ if(done) return; done = true; cleanup(); reject(new Error('jsonp timeout')); }, timeoutMs || 9000);
+      window[cbName] = function(data){ if(done) return; done = true; clearTimeout(timer); cleanup(); resolve(data); };
+      script.onerror = function(){ if(done) return; done = true; clearTimeout(timer); cleanup(); reject(new Error('jsonp error')); };
+      script.async = true;
+      script.src = url + '&callback=' + encodeURIComponent(cbName);
+      (document.head || document.documentElement).appendChild(script);
+    });
+  }
+  function fetchJsonApi(url, key, limit, timeoutMs){
+    var qs = 'url=' + encodeURIComponent(url) + '&key=' + encodeURIComponent(key) + '&limit=' + encodeURIComponent(limit || LIVE_LIMIT);
+    return fetchJsonDirect('api/sheet?' + qs, timeoutMs);
+  }
+  async function fetchSheetRows(url, key, limit){
+    var proto = (location.protocol || '').toLowerCase();
+    var hasBackend = ('initialData' in window);
+    var order = hasBackend ? ['api', 'fetch', 'jsonp'] : ((proto === 'http:' || proto === 'https:') ? ['fetch', 'jsonp', 'api'] : ['api', 'fetch', 'jsonp']);
+    var lastErr = null;
+    for(var i = 0; i < order.length; i++){
+      var mode = order[i];
+      try{
+        var data;
+        if(mode === 'fetch') data = await fetchJsonDirect(buildSheetUrl(url, key, limit), 9000);
+        else if(mode === 'jsonp') data = await fetchJsonJsonp(buildSheetUrl(url, key, limit), 9000);
+        else data = await fetchJsonApi(url, key, limit, 9000);
+        return normalizeSheetData(data);
+      }catch(e){
+        if(e && e.isAppError) throw e;
+        lastErr = e;
+      }
+    }
+    throw new Error('구글 시트에 연결하지 못했어요. 인터넷 연결과 웹 앱 URL·배포 설정을 확인해 주세요.');
+  }
+
+  async function syncLive(reason){
+    if(!isLiveConnected()) return;
+    if(liveSyncing) return liveSyncing;
+    var now = Date.now();
+    if(reason === 'visible' && now - state.live.lastAttemptAt < 30000) return;
+    state.live.lastAttemptAt = now;
+    state.live.status = 'syncing';
+    state.live.lastError = '';
+    renderLiveBar();
+    renderSyncBox();
+    liveSyncing = (async function(){
+      try{
+        var rows = await fetchSheetRows(state.live.url, state.live.key, LIVE_LIMIT);
+        applyLiveRows(rows);
+        state.live.status = 'ok';
+        state.live.lastSyncAt = Date.now();
+        lsSet(KEYS.liveLast, String(state.live.lastSyncAt));
+        state.live.count = state.messages.filter(function(m){ return m.source === 'live'; }).length;
+        if(reason === 'manual') toast('실시간 대화 ' + state.live.count + '건을 불러왔어요');
+      }catch(err){
+        state.live.status = 'error';
+        state.live.lastError = (err && err.message) ? err.message : '연결을 확인해 주세요';
+        if(reason === 'manual') toast('실시간 불러오기 실패 · ' + state.live.lastError);
+      }finally{
+        liveSyncing = null;
+        renderAll();
+        if(!els.sheetLiveBackdrop.classList.contains('hidden')) renderLiveModalStatus();
+      }
+    })();
+    return liveSyncing;
+  }
+  function applyLiveTimer(){
+    if(liveTimer){ clearInterval(liveTimer); liveTimer = null; }
+    if(isLiveConnected() && state.live.auto){
+      liveTimer = setInterval(function(){
+        if(document.visibilityState === 'hidden') return;
+        syncLive('auto');
+      }, 60000);
+    }
+  }
+
+  function setLiveErr(msg){
+    if(msg){ els.liveErr.textContent = msg; els.liveErr.classList.remove('hidden'); }
+    else { els.liveErr.textContent = ''; els.liveErr.classList.add('hidden'); }
+  }
+  function showLiveStatus(html, cls){
+    els.liveStatusBox.className = 'live-status' + (cls ? ' ' + cls : '');
+    els.liveStatusBox.innerHTML = html;
+  }
+  function renderLiveModalStatus(override){
+    if(override){ showLiveStatus(override.html, override.cls); els.btnLiveDisconnect.style.display = isLiveConnected() ? '' : 'none'; return; }
+    if(isLiveConnected()){
+      var L = state.live;
+      if(L.status === 'error') showLiveStatus('<b>동기화 실패</b> · ' + esc(L.lastError || '연결을 확인해 주세요'), 'err');
+      else showLiveStatus('<b>연결됨</b> · ' + (L.status === 'syncing' ? '불러오는 중…' : ('마지막 동기화 ' + (L.lastSyncAt ? fmtClock(L.lastSyncAt) : '아직 없음') + ' · 실시간 대화 ' + L.count + '건')), 'ok');
+    } else {
+      showLiveStatus('아직 연결되지 않았어요. 위 두 칸을 채우고 <b>연결 테스트</b> → <b>저장하고 자동 연결</b> 순서로 누르면 돼요.', '');
+    }
+    els.btnLiveDisconnect.style.display = isLiveConnected() ? '' : 'none';
+  }
+  function openLiveModal(){
+    els.liveUrlInput.value = state.live.url || '';
+    els.liveKeyInput.value = state.live.key || '';
+    els.liveAutoChk.checked = !!state.live.auto;
+    setLiveErr('');
+    renderLiveModalStatus();
+    openSheet('sheetLiveBackdrop');
+  }
+  function readLiveInputs(){
+    var url = (els.liveUrlInput.value || '').trim();
+    var key = (els.liveKeyInput.value || '').trim();
+    if(!url){ setLiveErr('Apps Script 웹 앱 URL을 입력해 주세요.'); return null; }
+    if(!/^https?:\/\//i.test(url)){ setLiveErr('웹 앱 URL은 https:// 로 시작해요.'); return null; }
+    if(!key){ setLiveErr('연결 키를 입력해 주세요.'); return null; }
+    setLiveErr('');
+    return { url: url, key: key };
+  }
+  async function onLiveTest(){
+    var v = readLiveInputs(); if(!v) return;
+    var btn = els.btnLiveTest;
+    if(btn.disabled) return;
+    btn.disabled = true;
+    var old = btn.textContent;
+    btn.textContent = '확인 중…';
+    showLiveStatus('구글 시트에 연결해 확인하고 있어요…', '');
+    try{
+      var rows = await fetchSheetRows(v.url, v.key, LIVE_LIMIT);
+      renderLiveModalStatus({ cls: 'ok', html: '<b>연결 성공</b> · 카톡 ' + rows.length + '건을 확인했어요. 아래 <b>저장하고 자동 연결</b>을 누르면 이 기기에 저장돼요.' });
+    }catch(err){
+      renderLiveModalStatus({ cls: 'err', html: '<b>연결 실패</b> · ' + esc((err && err.message) ? err.message : '연결을 확인해 주세요.') });
+    }finally{
+      btn.disabled = false;
+      btn.textContent = old || '연결 테스트';
+    }
+  }
+  async function onLiveSave(){
+    var v = readLiveInputs(); if(!v) return;
+    state.live.url = v.url;
+    state.live.key = v.key;
+    state.live.auto = !!els.liveAutoChk.checked;
+    lsSet(KEYS.liveUrl, state.live.url);
+    lsSet(KEYS.liveKey, state.live.key);
+    if(state.live.auto) lsSet(KEYS.liveAuto, '1'); else lsDel(KEYS.liveAuto);
+    applyLiveTimer();
+    closeSheets();
+    renderAll();
+    await syncLive('manual');
+  }
+  function onLiveDisconnect(){
+    if(!isLiveConnected()) return;
+    showConfirm({
+      title: '실시간 연결 해제',
+      desc: '저장된 웹 앱 URL과 연결 키를 이 기기에서 지울까요? 불러온 실시간 대화는 화면에서 사라지고, 수동으로 가져온 대화는 그대로 남아요.',
+      okText: '해제',
+      danger: true,
+      onOk: function(){
+        lsDel(KEYS.liveUrl); lsDel(KEYS.liveKey); lsDel(KEYS.liveAuto); lsDel(KEYS.liveLast);
+        state.live.url = ''; state.live.key = ''; state.live.auto = false; state.live.status = 'idle';
+        state.live.lastSyncAt = 0; state.live.lastError = ''; state.live.count = 0;
+        state.messages = state.messages.filter(function(m){ return m.source !== 'live'; });
+        state.rooms = state.rooms.filter(function(r){ return r.kind !== 'sheet'; });
+        saveRooms();
+        applyLiveTimer();
+        closeSheets();
+        renderAll();
+        toast('실시간 연결을 해제했어요');
+      }
+    });
+  }
+
   /* ================= Room / group / keyword actions ================= */
   function toggleGroup(t){
     var i = state.groups.indexOf(t);
@@ -1715,6 +2239,13 @@
   function deleteRoom(id){
     var r = roomById(id);
     if(!r) return;
+    if(r.kind === 'sheet'){
+      var nr = normRoomName(r.sheetName || r.name);
+      if(nr && state.live.hiddenRooms.indexOf(nr) < 0){
+        state.live.hiddenRooms.push(nr);
+        lsSet(KEYS.liveHiddenRooms, JSON.stringify(state.live.hiddenRooms));
+      }
+    }
     var removed = {};
     state.messages.forEach(function(m){ if(m.roomId === id) removed[m.id] = 1; });
     state.rooms = state.rooms.filter(function(x){ return x.id !== id; });
@@ -1793,8 +2324,10 @@
     });
     if(!added.length){ toast('이미 정리된 대화예요.'); return; }
     var persisted = lsGet(KEYS.msgs) !== null;
-    var onlySample = state.messages.every(function(m){ return m.source === 'sample'; });
-    if(!persisted || onlySample) state.messages = added;
+    var liveMsgs = state.messages.filter(function(m){ return m.source === 'live'; });
+    var manualMsgs = state.messages.filter(function(m){ return m.source !== 'live'; });
+    var onlySample = manualMsgs.every(function(m){ return m.source === 'sample'; });
+    if(!persisted || onlySample) state.messages = liveMsgs.concat(added);
     else state.messages = state.messages.concat(added);
     // drop stale check states
     var ids = {};
@@ -1810,9 +2343,11 @@
   }
 
   function loadSampleIntoView(){
-    var hasNonSample = state.messages.some(function(m){ return m.source !== 'sample'; });
+    var liveMsgs = state.messages.filter(function(m){ return m.source === 'live'; });
+    var manualMsgs = state.messages.filter(function(m){ return m.source !== 'live'; });
+    var hasNonSample = manualMsgs.some(function(m){ return m.source !== 'sample'; });
     if(!hasNonSample){
-      state.messages = SAMPLE_MSGS.map(function(m){ return Object.assign({}, m); });
+      state.messages = liveMsgs.concat(SAMPLE_MSGS.map(function(m){ return Object.assign({}, m); }));
       state.checked = {};
       persistMessages(); saveChecked();
       closeSheets();
@@ -2001,7 +2536,12 @@
       danger: true,
       onOk: function(){
         var ids = {};
-        list.forEach(function(m){ ids[m.id] = 1; delete state.checked[m.id]; });
+        list.forEach(function(m){
+          ids[m.id] = 1; delete state.checked[m.id];
+          if(m.source === 'live' && state.live.dismissed.indexOf(m.id) < 0) state.live.dismissed.push(m.id);
+        });
+        if(state.live.dismissed.length > 1000) state.live.dismissed = state.live.dismissed.slice(-1000);
+        lsSet(KEYS.liveDismissed, JSON.stringify(state.live.dismissed));
         state.messages = state.messages.filter(function(m){ return !ids[m.id]; });
         persistMessages(); saveChecked();
         renderAll();
@@ -2019,6 +2559,11 @@
       danger: true,
       onOk: function(){
         var n = state.messages.length;
+        state.messages.forEach(function(m){
+          if(m.source === 'live' && state.live.dismissed.indexOf(m.id) < 0) state.live.dismissed.push(m.id);
+        });
+        if(state.live.dismissed.length > 1000) state.live.dismissed = state.live.dismissed.slice(-1000);
+        lsSet(KEYS.liveDismissed, JSON.stringify(state.live.dismissed));
         state.messages = [];
         state.checked = {};
         persistMessages(); saveChecked();
@@ -2064,6 +2609,19 @@
     });
     els.syncBox.addEventListener('click', function(e){
       if(e.target.closest('#btnSsamtox')) openSheet('sheetSsamtoxBackdrop');
+      else if(e.target.closest('#btnLiveOpen2')) openLiveModal();
+      else if(e.target.closest('#btnLiveConn2')) openLiveModal();
+      else if(e.target.closest('#btnLiveRefresh2')) syncLive('manual');
+    });
+    els.liveBar.addEventListener('click', function(e){
+      if(e.target.closest('#btnLiveOpen')){ openLiveModal(); return; }
+      if(e.target.closest('#btnLiveRefresh')) syncLive('manual');
+    });
+    els.senderRow.addEventListener('click', function(e){
+      var chip = e.target.closest('[data-sender]');
+      if(!chip) return;
+      state.sentFilter = chip.dataset.sender || 'all';
+      renderHome();
     });
     els.btnRooms.addEventListener('click', function(){ renderRoomList(); openSheet('sheetRoomsBackdrop'); });
     els.btnHelp.addEventListener('click', function(){ openOnboarding(0); });
@@ -2327,6 +2885,19 @@
       renderRoomList();
       openSheet('sheetRoomsBackdrop');
     });
+
+    // Live sheet sheet
+    els.btnOpenLiveFromSettings.addEventListener('click', openLiveModal);
+    els.btnLiveTest.addEventListener('click', onLiveTest);
+    els.btnLiveSave.addEventListener('click', onLiveSave);
+    els.btnLiveDisconnect.addEventListener('click', onLiveDisconnect);
+    els.liveAutoChk.addEventListener('change', function(){
+      state.live.auto = !!els.liveAutoChk.checked;
+      if(state.live.auto) lsSet(KEYS.liveAuto, '1'); else lsDel(KEYS.liveAuto);
+      applyLiveTimer();
+    });
+    els.liveKeyInput.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); onLiveSave(); } });
+    els.liveUrlInput.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); els.liveKeyInput.focus(); } });
     els.btnReopenOb.addEventListener('click', function(){
       closeSheets();
       openOnboarding(0);
@@ -2357,6 +2928,11 @@
     computeResult();
     renderRoomChips();
     renderHome();
+    applyLiveTimer();
+    document.addEventListener('visibilitychange', function(){
+      if(document.visibilityState === 'visible' && isLiveConnected()) syncLive('visible');
+    });
+    if(isLiveConnected()) syncLive('open');
     if(lsGet(KEYS.ob) !== '1'){
       openOnboarding(0);
     }
