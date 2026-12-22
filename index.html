@@ -1500,7 +1500,7 @@
     var entries = roomEntries();
     var html = '';
     if(!entries.length){
-      html += '<div class="empty-card span2">아직 감지된 채팅방이 없어요. 실시간 시트를 연결하거나 <b>.txt 파일</b>·<b>복사 글</b>로 대화를 가져와 보세요.</div>';
+      html += '<div class="empty-card span2">아직 감지된 채팅방이 없어요. 실시간 시트를 연결하거나 오른쪽 위 <b>···</b> 메뉴에서 <b>.txt 파일</b>·<b>복사 글</b>로 가져와 보세요.</div>';
     }
     html += entries.map(function(e){
       var r = e.room, type = roomKindType(r);
@@ -1606,7 +1606,7 @@
     if(!list.length){
       var msg;
       if(state.tlTab === 'done') msg = '확인함이 비어 있어요. 카드의 <b>확인</b>을 누르면 여기로 모여요.';
-      else if(state.tlTab === 'all') msg = isToday ? '오늘 확인할 대화가 없어요.' : '표시할 대화가 없어요. <b>.txt 파일</b>이나 <b>복사 글</b>로 가져와 보세요.';
+      else if(state.tlTab === 'all') msg = isToday ? '오늘 확인할 대화가 없어요.' : '표시할 대화가 없어요. <b>채팅방</b> 화면 오른쪽 위 <b>···</b> 메뉴에서 <b>.txt 파일</b>이나 <b>복사 글</b>로 가져와 보세요.';
       else msg = '이 분류의 대화가 없어요.';
       els.tlList.innerHTML = '<div class="empty-card">' + msg + '</div>';
       return;
