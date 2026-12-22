@@ -1611,7 +1611,7 @@
     var t = state.detailType ? TYPE_BY_ID[state.detailType] : null;
     els.detailTitle.textContent = t ? (t.name + ' 모아보기') : '전체 모아보기';
     var r = state.activeRoom !== 'all' ? roomById(state.activeRoom) : null;
-    els.detailSub.textContent = (r ? roomLabel(r, state.groups) : '모든 방') + ' · 선택한 방 기준 자동 정리';
+    els.detailSub.textContent = (r ? roomLabel(r, state.groups) : '모든 방') + ' · ' + (state.sentFilter !== 'all' ? ('보낸 사람 ' + state.sentFilter) + ' · ' : '') + '선택한 방 기준 자동 정리';
 
     var base = scopedMessages(state.activeRoom, state.search);
     var counts = countByType(base);
@@ -1621,9 +1621,14 @@
     }).join('');
     els.detailTabs.innerHTML = tabs;
 
-    if(state.search){
+    var notes = [];
+    if(state.search) notes.push('“' + esc(state.search) + '” 검색');
+    if(state.sentFilter !== 'all') notes.push('보낸 사람 ' + esc(state.sentFilter));
+    if(notes.length){
       els.detailSearchNote.classList.remove('hidden');
-      els.detailSearchNote.innerHTML = '“' + esc(state.search) + '” 검색 결과 · ' + base.length + '건 <button type="button" class="note-x" id="btnClearSearch" aria-label="검색 지우기">' + ic('x', 12, 2) + '</button>';
+      els.detailSearchNote.innerHTML = notes.join(' · ') + ' 결과 · ' + base.length + '건 ' +
+        (state.search ? '<button type="button" class="note-x" id="btnClearSearch" aria-label="검색 지우기">' + ic('x', 12, 2) + '</button>' : '') +
+        (state.sentFilter !== 'all' ? '<button type="button" class="note-x" id="btnClearSender" aria-label="보낸 사람 필터 지우기">' + ic('x', 12, 2) + '</button>' : '');
     } else {
       els.detailSearchNote.classList.add('hidden');
       els.detailSearchNote.innerHTML = '';
@@ -2650,6 +2655,10 @@
       if(e.target.closest('#btnClearSearch')){
         state.search = ''; els.searchInput.value = '';
         els.searchClear.classList.add('hidden');
+        renderDetail();
+      }
+      if(e.target.closest('#btnClearSender')){
+        state.sentFilter = 'all';
         renderDetail();
       }
     });
