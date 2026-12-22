@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
-<title>톡정리 — 카톡방 타일 · 오늘 타임라인 자동 정리</title>
-<meta name="description" content="카카오톡 대화를 채팅방 타일과 오늘 타임라인으로 자동 정리하는 무료 웹 앱. 확인 완료·방 숨기기·실시간 시트 연결. 대화는 내 브라우저 안에서만 처리되고 서버로 보내지 않아요.">
+<title>톡정리 — 채팅방 타일 · 오늘 타임라인 2페이지 자동 정리</title>
+<meta name="description" content="카카오톡 대화를 채팅방 타일과 오늘 타임라인, 2페이지로 자동 정리하는 무료 웹 앱. 확인 완료·방 숨기기·실시간 시트 연결. 대화는 내 브라우저 안에서만 처리되고 서버로 보내지 않아요.">
 <meta name="theme-color" content="#F6F7F9">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -40,7 +40,7 @@
     body{background:#EEF1F5;}
     .app{box-shadow:0 0 0 1px #E2E6EC,0 24px 60px rgba(15,23,42,.10);}
   }
-  .view{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;height:100%;}
+  .view{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;}
   .view.hidden{display:none;}
   .scroll{flex:1;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
   .scroll::-webkit-scrollbar{display:none;}
@@ -50,6 +50,10 @@
     display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
     padding:calc(12px + env(safe-area-inset-top)) 16px 12px;flex-shrink:0;
   }
+  .top-stack{flex-direction:column;align-items:stretch;gap:7px;}
+  .top-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .top-stack .top-r{padding-top:0;}
+  .top-stack .top-meta{margin-top:0;}
   .top-l{min-width:0;}
   .brand-row{display:flex;align-items:center;gap:8px;}
   .brand-mark{
@@ -58,10 +62,12 @@
   }
   .brand-name{font-size:19px;font-weight:800;letter-spacing:-.03em;color:var(--ink);line-height:1.15;}
   .top-meta{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .top-r{display:flex;align-items:center;gap:6px;flex-shrink:0;padding-top:1px;}
+  .page-title{font-size:19px;font-weight:800;letter-spacing:-.03em;color:var(--ink);line-height:1.15;}
+  .tl-head{padding-bottom:10px;}
+  .top-r{display:flex;align-items:center;gap:4px;flex-shrink:0;padding-top:1px;}
   .live-pill{
-    display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 10px;border-radius:999px;
-    font-size:11.5px;font-weight:700;border:1px solid var(--line2);background:#fff;color:#334155;white-space:nowrap;
+    display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 9px;border-radius:999px;
+    font-size:11px;font-weight:700;border:1px solid var(--line2);background:#fff;color:#334155;white-space:nowrap;
   }
   .live-pill .live-dot{width:6px;height:6px;border-radius:50%;background:#94A3B8;flex-shrink:0;}
   .live-pill.on{color:var(--done);background:var(--done-soft);border-color:var(--done-line);}
@@ -72,19 +78,20 @@
   .live-pill.syncing .live-dot{background:var(--accent);animation:livePulse 1s infinite;}
   @keyframes livePulse{0%,100%{opacity:1;}50%{opacity:.35;}}
   .ibtn{
-    width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+    width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;
     background:#fff;border:1px solid var(--line2);color:#334155;flex-shrink:0;
   }
   .ibtn:active{background:#EEF1F6;}
 
-  /* ---------- Room tile grid ---------- */
-  .rooms-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:0 16px 14px;flex-shrink:0;}
+  /* ---------- Page 1 · 채팅방 타일 그리드 ---------- */
+  .rooms-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 16px 16px;flex-shrink:0;}
   .room-tile{
-    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 13px;
-    min-width:0;display:block;transition:transform .1s,border-color .15s;
+    background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px 15px 14px;
+    min-width:0;min-height:130px;display:flex;flex-direction:column;transition:transform .1s,border-color .15s;
+    box-shadow:0 1px 2px rgba(15,23,42,.03);
   }
   .room-tile:active{transform:scale(.98);border-color:#C9D6EE;}
-  .rt-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;min-height:28px;}
+  .rt-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;min-height:28px;}
   .rt-icon{width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
   .rt-icon.lg{width:42px;height:42px;border-radius:13px;}
   .rt-icon.sm{width:26px;height:26px;border-radius:8px;}
@@ -97,8 +104,12 @@
   }
   .rt-badge.blue{background:var(--accent);}
   .rt-badge.emerald{background:#047857;}
-  .rt-name{font-size:13.5px;font-weight:800;color:var(--ink);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .rt-desc{margin-top:3px;font-size:11px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rt-name{font-size:14.5px;font-weight:800;color:var(--ink);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rt-desc{
+    margin-top:5px;font-size:11.5px;line-height:1.5;color:var(--muted);font-weight:500;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    word-break:keep-all;min-height:34px;
+  }
   .empty-card{
     background:#fff;border:1px dashed #CBD5E1;border-radius:16px;padding:16px;
     font-size:12.5px;color:var(--muted);line-height:1.55;text-align:center;flex-shrink:0;
@@ -106,18 +117,12 @@
   .empty-card b{color:var(--ink2);}
   .empty-card.span2{grid-column:1 / -1;}
 
-  /* ---------- Timeline panel ---------- */
-  .feed-panel{
-    background:var(--card);border-top:1px solid var(--line);
-    border-radius:22px 22px 0 0;padding:16px 16px 18px;flex:1 0 auto;min-height:320px;
-  }
-  .feed-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
-  .feed-title-wrap{min-width:0;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;}
-  .feed-title{font-size:14px;font-weight:800;color:var(--ink);}
-  .feed-date{font-size:11px;font-weight:600;color:var(--muted);}
+  /* ---------- Page 2 · 타임라인 ---------- */
+  .tl-wrap{padding:0 16px calc(24px + env(safe-area-inset-bottom));min-width:0;}
+  .tl-wrap .seg{margin-bottom:12px;}
   .hidden-chip{
     font-size:11px;font-weight:700;color:#475569;background:#F1F5F9;border:1px solid var(--line);
-    border-radius:999px;padding:0 10px;min-height:32px;white-space:nowrap;flex-shrink:0;
+    border-radius:999px;padding:0 10px;min-height:38px;white-space:nowrap;flex-shrink:0;
   }
   .seg{
     display:flex;gap:2px;background:#F1F5F9;border-radius:10px;padding:2px;
@@ -126,18 +131,18 @@
   .seg::-webkit-scrollbar{display:none;}
   .seg-btn{
     flex:0 0 auto;font-size:11px;font-weight:700;color:var(--muted);
-    padding:0 9px;min-height:34px;border-radius:8px;white-space:nowrap;
+    padding:0 9px;min-height:36px;border-radius:8px;white-space:nowrap;
     display:inline-flex;align-items:center;gap:4px;
   }
   .seg-btn.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.08);}
   .seg-btn .sc{font-size:10px;font-weight:700;opacity:.65;font-variant-numeric:tabular-nums;}
 
-  .tl-list{display:flex;flex-direction:column;}
-  .tl-list .empty-card{margin-top:8px;}
+  .tl-list{display:flex;flex-direction:column;gap:9px;}
+  .tl-list .empty-card{margin-top:2px;}
   .tl-item{
-    display:grid;grid-template-columns:42px 1fr;gap:8px;padding:12px 0;border-bottom:1px solid #F1F5F9;
+    display:grid;grid-template-columns:40px 1fr;gap:9px;padding:13px 14px 12px;border:1px solid var(--line);
+    border-radius:16px;background:var(--card);box-shadow:0 1px 2px rgba(15,23,42,.03);
   }
-  .tl-item:last-child{border-bottom:0;padding-bottom:2px;}
   .tl-time{display:flex;flex-direction:column;gap:2px;padding-top:2px;}
   .tl-time .t{font-size:11.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;}
   .tl-time .d{font-size:10px;font-weight:600;color:var(--muted2);}
@@ -181,7 +186,7 @@
 
   /* ---------- Live connect CTA ---------- */
   .sync-box{
-    margin-top:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 13px;
+    margin:2px 16px 18px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 13px;
     display:flex;flex-direction:column;gap:9px;
   }
   .sync-cta{display:flex;gap:9px;align-items:flex-start;}
@@ -197,26 +202,27 @@
   .sync-btn.primary{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink);}
   .sync-btn:active{background:#F1F5F9;}
 
-  /* ---------- Bottom floating bar ---------- */
-  .fab-wrap{
-    position:absolute;left:0;right:0;bottom:0;z-index:5;
-    padding:10px 16px calc(14px + env(safe-area-inset-bottom));
-    background:linear-gradient(to top,var(--bg) 62%,rgba(246,247,249,0));
-    pointer-events:none;
+  /* ---------- Fixed bottom navigation (2 pages) ---------- */
+  .bnav{
+    flex-shrink:0;display:flex;gap:6px;padding:6px 12px calc(6px + env(safe-area-inset-bottom));
+    background:#fff;border-top:1px solid var(--line);position:relative;z-index:6;
   }
-  .fab-bar{
-    pointer-events:auto;min-height:58px;border-radius:18px;
-    background:#fff;border:1px solid var(--line);padding:6px;display:flex;align-items:center;gap:4px;
-    box-shadow:0 10px 26px rgba(15,23,42,.10);
+  .bnav-btn{
+    flex:1;min-height:52px;border-radius:15px;position:relative;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    color:var(--muted);font-size:11px;font-weight:700;letter-spacing:-.01em;
+    transition:background .12s,color .12s;
   }
-  .fab-item{
-    flex:1;min-height:46px;border-radius:13px;padding:0 6px;
-    display:flex;align-items:center;justify-content:center;gap:5px;
-    color:#334155;font-size:12px;font-weight:700;white-space:nowrap;
+  .bnav-btn:active{background:#F1F5F9;}
+  .bnav-btn.on{background:var(--ink);color:#fff;}
+  .bnav-ic{display:flex;align-items:center;justify-content:center;line-height:0;}
+  .bnav-label{line-height:1.1;}
+  .bnav-badge{
+    position:absolute;top:5px;left:calc(50% + 9px);min-width:18px;height:18px;padding:0 5px;
+    border-radius:999px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;
+    display:inline-flex;align-items:center;justify-content:center;line-height:1;font-variant-numeric:tabular-nums;
   }
-  .fab-item.primary{background:var(--accent);color:#fff;flex:1.5;}
-  .fab-item:active{background:#F1F5F9;}
-  .fab-item.primary:active{background:#1D4ED8;}
+  .bnav-btn.on .bnav-badge{background:#fff;color:var(--ink);}
 
   /* ---------- Room detail ---------- */
   .rd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 16px 8px;flex-shrink:0;}
@@ -244,6 +250,20 @@
   .gc-meta{font-size:10.5px;color:var(--muted2);font-weight:600;margin-top:3px;}
   .gc-empty{font-size:12px;color:var(--muted2);font-weight:500;padding:3px 0 1px;}
   .gc-more{font-size:11px;font-weight:700;color:var(--muted);padding-top:6px;border-top:1px dashed #E2E8F0;}
+
+  /* ---------- ··· More menu sheet ---------- */
+  .sheet-menu{padding-bottom:calc(12px + env(safe-area-inset-bottom));}
+  .menu-list{display:flex;flex-direction:column;gap:6px;margin-top:2px;}
+  .menu-item{
+    display:flex;align-items:center;gap:11px;width:100%;min-height:58px;padding:8px 11px;
+    border:1px solid var(--line);border-radius:14px;background:#FBFCFE;text-align:left;
+  }
+  .menu-item:active{background:#F1F5F9;}
+  .menu-ic{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .menu-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+  .menu-txt b{font-size:13px;font-weight:800;color:var(--ink);letter-spacing:-.01em;}
+  .menu-txt span{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .menu-arrow{color:#9AA7BB;flex-shrink:0;display:flex;}
 
   /* ---------- Onboarding ---------- */
   .ob-backdrop{
@@ -493,55 +513,57 @@
 <body>
 <div class="app" id="app">
 
-  <!-- ============ HOME · 룸 인덱스 ============ -->
-  <section class="view" id="viewHome" aria-label="톡정리 홈">
-    <div class="scroll" id="homeScroll">
-      <header class="top">
-        <div class="top-l">
-          <div class="brand-row">
-            <span class="brand-mark" data-ic="brand" data-size="16"></span>
-            <h1 class="brand-name">톡정리</h1>
+  <!-- ============ PAGE 1 · 채팅방 (방 타일 그리드) ============ -->
+  <section class="view" id="viewRooms" aria-label="채팅방">
+    <div class="scroll" id="roomsScroll">
+      <header class="top top-stack">
+        <div class="top-row">
+          <div class="top-l">
+            <div class="brand-row">
+              <span class="brand-mark" data-ic="brand" data-size="16"></span>
+              <h1 class="brand-name">톡정리</h1>
+            </div>
           </div>
-          <div class="top-meta" id="topMeta"></div>
+          <div class="top-r">
+            <button type="button" class="live-pill off" id="livePill" aria-label="실시간 연결"></button>
+            <button type="button" class="ibtn" id="btnRefresh" aria-label="새로고침" title="새로고침" data-ic="refresh" data-size="16"></button>
+            <button type="button" class="ibtn" id="btnRooms" aria-label="방 관리" title="방 관리" data-ic="sliders" data-size="16"></button>
+            <button type="button" class="ibtn" id="btnMenu" aria-label="더보기 메뉴" title="더보기" data-ic="dots" data-size="18"></button>
+          </div>
         </div>
-        <div class="top-r">
-          <button type="button" class="live-pill off" id="livePill" aria-label="실시간 연결"></button>
-          <button type="button" class="ibtn" id="btnRefresh" aria-label="새로고침" title="새로고침" data-ic="refresh" data-size="16"></button>
-          <button type="button" class="ibtn" id="btnRooms" aria-label="방 관리" title="방 관리" data-ic="sliders" data-size="16"></button>
-        </div>
+        <div class="top-meta" id="topMeta"></div>
       </header>
 
       <div class="rooms-grid" id="roomGrid"></div>
 
-      <section class="feed-panel" id="feedPanel" aria-label="타임라인">
-        <div class="feed-head">
-          <div class="feed-title-wrap">
-            <span class="feed-title" id="feedTitle">오늘 타임라인</span>
-            <span class="feed-date" id="feedDate"></span>
-          </div>
-          <button type="button" class="hidden-chip hidden" id="btnHiddenChip"></button>
-        </div>
-        <div class="seg" id="tlTabs" role="tablist" aria-label="타임라인 분류"></div>
-        <div class="tl-list" id="tlList"></div>
-      </section>
-
       <div class="sync-box hidden" id="syncBox"></div>
     </div>
+  </section>
 
-    <div class="fab-wrap">
-      <div class="fab-bar">
-        <button class="fab-item" id="btnFile" type="button"><span data-ic="file" data-size="15"></span> .txt 파일</button>
-        <button class="fab-item primary" id="btnPaste" type="button"><span data-ic="clipboard" data-size="15"></span> 복사 글 붙여넣기</button>
-        <button class="fab-item" id="btnSettings" type="button"><span data-ic="gear" data-size="15"></span> 설정</button>
+  <!-- ============ PAGE 2 · 타임라인 (오늘 카톡 카드) ============ -->
+  <section class="view hidden" id="viewTimeline" aria-label="타임라인">
+    <div class="scroll" id="tlScroll">
+      <header class="top tl-head">
+        <div class="top-l">
+          <h1 class="page-title" id="feedTitle">오늘 타임라인</h1>
+          <div class="top-meta" id="feedDate"></div>
+        </div>
+        <div class="top-r">
+          <button type="button" class="hidden-chip hidden" id="btnHiddenChip"></button>
+          <button type="button" class="ibtn" id="btnTlRefresh" aria-label="새로고침" title="새로고침" data-ic="refresh" data-size="16"></button>
+        </div>
+      </header>
+      <div class="tl-wrap">
+        <div class="seg" id="tlTabs" role="tablist" aria-label="타임라인 분류"></div>
+        <div class="tl-list" id="tlList"></div>
       </div>
     </div>
-    <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
   </section>
 
   <!-- ============ ROOM DETAIL · 방 전용 요약 ============ -->
   <section class="view hidden" id="viewRoom" aria-label="방 전용 요약">
     <header class="rd-top">
-      <button type="button" class="back-btn" id="btnRoomBack"><span data-ic="back" data-size="15"></span> 전체 방</button>
+      <button type="button" class="back-btn" id="btnRoomBack"><span data-ic="back" data-size="15"></span> 채팅방</button>
       <div class="rd-top-r">
         <button type="button" class="ibtn" id="btnRoomCopy" aria-label="방 요약 복사" title="방 요약 복사" data-ic="copy" data-size="15"></button>
         <button type="button" class="hide-btn" id="btnHideRoom"><span data-ic="eyeOff" data-size="14"></span> 이 방 숨기기</button>
@@ -556,9 +578,25 @@
     </div>
     <main class="scroll rd-body" id="roomBody"></main>
   </section>
+
+  <!-- ============ 고정 하단 내비게이션 (2페이지) ============ -->
+  <nav class="bnav" id="bottomNav" aria-label="주요 화면">
+    <button type="button" class="bnav-btn on" id="navRooms" data-nav="rooms" aria-current="page">
+      <span class="bnav-ic" data-ic="chat" data-size="21"></span>
+      <span class="bnav-label">채팅방</span>
+      <span class="bnav-badge hidden" id="navRoomsBadge"></span>
+    </button>
+    <button type="button" class="bnav-btn" id="navTimeline" data-nav="timeline">
+      <span class="bnav-ic" data-ic="list" data-size="21"></span>
+      <span class="bnav-label">타임라인</span>
+      <span class="bnav-badge hidden" id="navTimelineBadge"></span>
+    </button>
+  </nav>
+
+  <input type="file" id="fileInput" accept=".txt,text/plain" hidden>
 </div>
 
-<!-- ============ ONBOARDING ============ -->
+<!-- ============ ONBOARDING (3장 · 첫 진입 안내) ============ -->
 <div class="ob-backdrop hidden" id="obBackdrop">
   <div class="ob-modal" role="dialog" aria-modal="true" aria-label="톡정리 사용법 안내">
     <div class="ob-top">
@@ -567,55 +605,52 @@
     </div>
     <div class="ob-track" id="obTrack">
 
-      <!-- Slide 1 -->
+      <!-- Slide 1 · 두 화면 -->
       <section class="ob-slide active" data-slide="0">
-        <h2 class="ob-title">채팅방 타일과 오늘 타임라인</h2>
-        <p class="ob-desc">채팅방별 <b>방 타일</b>에서 미확인 건수와 최신 메시지를 한눈에 보고, 아래 <b>오늘 타임라인</b>에서 일정·장소 · 할 일·요청 · 파일만 골라 볼 수 있어요.</p>
+        <h2 class="ob-title">채팅방과 타임라인, 딱 두 화면</h2>
+        <p class="ob-desc">아래 <b>채팅방</b>에서는 방 타일만 골라 보고, <b>타임라인</b>에서는 오늘 카톡을 한꺼번에 훑어요.</p>
+        <div class="flow-card">
+          <div class="flow-step">
+            <span class="flow-ico" data-ic="chat" data-size="15"></span>
+            <div><b>채팅방</b><span class="d">2열 방 타일 그리드 + 파일 모아보기 타일만 시원하게</span></div>
+          </div>
+          <div class="flow-arrow" data-ic="chevD" data-size="14"></div>
+          <div class="flow-step">
+            <span class="flow-ico" data-ic="list" data-size="15"></span>
+            <div><b>타임라인</b><span class="d">전체 · 일정·장소 · 할 일·요청 · 파일 · 확인함</span></div>
+          </div>
+        </div>
+        <p class="ob-note"><b>파일 모아보기</b> 타일을 누르면 타임라인의 <b>파일</b> 탭으로 바로 넘어가요.</p>
+      </section>
+
+      <!-- Slide 2 · 방 이름 자동 분리 -->
+      <section class="ob-slide" data-slide="1">
+        <h2 class="ob-title">방 이름은 자동 분리</h2>
+        <p class="ob-desc"><b>StarLight</b> 연동으로 단톡방(<b>New Age A조</b>)과 개인톡이 방 이름대로 자동으로 나뉘어요.</p>
         <div class="flow-card">
           <div class="flow-step">
             <span class="flow-ico" data-ic="users" data-size="15"></span>
-            <div><b>채팅방 타일</b><span class="d">시트의 방 이름대로 자동 생성 · 단톡방/개인톡 구분</span></div>
+            <div><b>단톡방 · 개인톡 자동 분리</b><span class="d">시트의 방 이름대로 방 타일이 저절로 생겨요</span></div>
           </div>
           <div class="flow-arrow" data-ic="chevD" data-size="14"></div>
           <div class="flow-step">
-            <span class="flow-ico" data-ic="cal" data-size="15"></span>
-            <div><b>오늘 타임라인</b><span class="d">[방 이름] 딱지 · 보낸사람 · 유형 태그</span></div>
-          </div>
-          <div class="flow-arrow" data-ic="chevD" data-size="14"></div>
-          <div class="flow-step">
-            <span class="flow-ico" data-ic="check" data-size="15"></span>
-            <div><b>확인 완료</b><span class="d">카드의 확인 버튼을 누르면 확인함으로 이동</span></div>
+            <span class="flow-ico" data-ic="layers" data-size="15"></span>
+            <div><b>방 타일을 누르면 방 전용 요약</b><span class="d">장소·일정 / 공유된 파일 / 할 일·요청 / 대화 메모</span></div>
           </div>
         </div>
-        <p class="ob-note">새 카톡방이 시트에 들어오면 타일도 <b>자동으로 생겨요</b>. 업무 외 개인·광고 방은 <b>이 방 숨기기</b>로 홈에서 치울 수 있어요.</p>
+        <p class="ob-note">방 타일을 누르면 그 방의 <b>장소·파일·할 일</b> 요약이 바로 열리고, <b>채팅방</b> 버튼으로 돌아와요.</p>
       </section>
 
-      <!-- Slide 2 -->
-      <section class="ob-slide" data-slide="1">
-        <h2 class="ob-title">확인한 건 치우고, 방은 숨겨요</h2>
-        <p class="ob-desc">처리한 메시지는 <b>확인</b> 버튼을 눌러 <b>확인함</b>으로 보내고, 필요할 때 <b>되살리기</b>로 다시 꺼내요. 업무 외 방은 숨겨서 홈 타일과 타임라인에서 뺄 수 있어요.</p>
-        <ul class="ob-list">
-          <li><span class="li-ico" data-ic="check" data-size="14"></span><span><b>확인 완료(숨기기)</b> 구글 시트 원본은 그대로 두고 이 기기 브라우저에만 기억해요.</span></li>
-          <li><span class="li-ico" data-ic="undo" data-size="14"></span><span><b>되살리기</b> 확인함 탭에서 언제든 타임라인으로 되돌릴 수 있어요.</span></li>
-          <li><span class="li-ico" data-ic="eyeOff" data-size="14"></span><span><b>방 숨기기 · 다시 표시</b> 방 상세의 ‘이 방 숨기기’ → 방 관리에서 다시 표시.</span></li>
-          <li><span class="li-ico" data-ic="users" data-size="14"></span><span><b>방 상세 요약</b> 타일을 누르면 장소·일정 / 공유된 파일 / 할 일·요청 / 대화 메모로 모아 보여요.</span></li>
-        </ul>
-        <p class="ob-note">실시간 시트 연결은 상단 <b>실시간 연결</b> 버튼에서 내 웹 앱 URL과 연결 키를 한 번만 넣으면 돼요.</p>
-      </section>
-
-      <!-- Slide 3 -->
+      <!-- Slide 3 · 확인 완료 & 방 숨기기 -->
       <section class="ob-slide" data-slide="2">
-        <h2 class="ob-title">내 조와 방을 선택해 시작해요</h2>
-        <p class="ob-desc"><b>A·B·C·D조</b> 중 내 조를 고르고(단일·복수 선택), 사용할 방을 켜 주세요. <b>New Age A조</b>처럼 방 이름이 내 조에 맞춰 자동으로 바뀌어요.</p>
-        <div class="ob-label">내 조 선택 (단일 · 복수)</div>
-        <div class="team-grid" id="obTeams"></div>
-        <div class="ob-label">사용할 방 카테고리 <span class="ob-label-sub" id="obRoomHint"></span></div>
-        <div class="preset-list" id="obRooms"></div>
-        <div class="ob-add-row">
-          <input id="obAddName" class="fake-in" maxlength="20" placeholder="필요 시 직접 방 추가" aria-label="새 방 이름">
-          <button id="obAddBtn" class="fake-add" type="button">+ 추가</button>
-        </div>
-        <div class="ob-err hidden" id="obAddErr"></div>
+        <h2 class="ob-title">확인 완료 &amp; 방 숨기기</h2>
+        <p class="ob-desc">본 카톡은 <b>확인</b>으로 치우고, 업무 외 방은 <b>이 방 숨기기</b>로 깔끔하게 빼요.</p>
+        <ul class="ob-list">
+          <li><span class="li-ico" data-ic="checkSq" data-size="14"></span><span><b>확인</b> 타임라인 카드의 확인을 누르면 <b>확인함</b>으로 옮겨지고, <b>되살리기</b>로 다시 꺼내요.</span></li>
+          <li><span class="li-ico" data-ic="eyeOff" data-size="14"></span><span><b>이 방 숨기기</b> 방 상세에서 숨기고, <b>방 관리</b>에서 <b>다시 표시</b>해요.</span></li>
+          <li><span class="li-ico" data-ic="dots" data-size="14"></span><span><b>··· 메뉴</b> 실시간 연결 · .txt 파일 · 복사 글 붙여넣기 · 설정이 여기 모여 있어요.</span></li>
+        </ul>
+        <p class="ob-note">오른쪽 위 <b>···</b> 메뉴의 <b>사용법 다시 보기</b>로 이 안내를 언제든 다시 열 수 있어요.</p>
       </section>
     </div>
     <div class="ob-foot">
@@ -627,8 +662,55 @@
       <label class="ob-check">
         <input type="checkbox" id="obHideChk">
         <span class="chk-ui" data-ic="check" data-size="12"></span>
-        <span>다음부터 다시 보지 않기</span>
+        <span>다시 보지 않기</span>
       </label>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ··· MORE MENU SHEET ============ -->
+<div class="sheet-backdrop hidden" id="sheetMenuBackdrop">
+  <div class="sheet sheet-menu" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+    <div class="sheet-head">
+      <h3 id="menuTitle">더보기</h3>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="닫기" data-ic="x" data-size="17"></button>
+    </div>
+    <div class="menu-list">
+      <button type="button" class="menu-item" id="mnuLive">
+        <span class="menu-ic ic-blue" data-ic="link" data-size="17"></span>
+        <span class="menu-txt"><b>실시간 시트 연결</b><span id="mnuLiveSub">구글 시트와 연결하면 자동으로 정리돼요</span></span>
+        <span class="menu-arrow" data-ic="chevR" data-size="15"></span>
+      </button>
+      <button type="button" class="menu-item" id="mnuFile">
+        <span class="menu-ic ic-emerald" data-ic="file" data-size="17"></span>
+        <span class="menu-txt"><b>.txt 파일 가져오기</b><span>카카오톡 내보내기 파일로 정리</span></span>
+        <span class="menu-arrow" data-ic="chevR" data-size="15"></span>
+      </button>
+      <button type="button" class="menu-item" id="mnuPaste">
+        <span class="menu-ic ic-slate" data-ic="clipboard" data-size="17"></span>
+        <span class="menu-txt"><b>복사 글 붙여넣기</b><span>복사한 카톡 대화를 바로 정리</span></span>
+        <span class="menu-arrow" data-ic="chevR" data-size="15"></span>
+      </button>
+      <button type="button" class="menu-item" id="mnuRooms">
+        <span class="menu-ic ic-slate" data-ic="sliders" data-size="17"></span>
+        <span class="menu-txt"><b>방 관리</b><span>숨긴 방 다시 표시 · 방 추가</span></span>
+        <span class="menu-arrow" data-ic="chevR" data-size="15"></span>
+      </button>
+      <button type="button" class="menu-item" id="mnuSettings">
+        <span class="menu-ic ic-slate" data-ic="gear" data-size="17"></span>
+        <span class="menu-txt"><b>설정</b><span>내 조 선택 · 키워드 규칙</span></span>
+        <span class="menu-arrow" data-ic="chevR" data-size="15"></span>
+      </button>
+      <button type="button" class="menu-item" id="mnuHelp">
+        <span class="menu-ic ic-slate" data-ic="help" data-size="17"></span>
+        <span class="menu-txt"><b>사용법 다시 보기</b><span>3장 안내를 다시 열어요</span></span>
+        <span class="menu-arrow" data-ic="chevR" data-size="15"></span>
+      </button>
+      <button type="button" class="menu-item" id="mnuSsamtox">
+        <span class="menu-ic ic-slate" data-ic="bell" data-size="17"></span>
+        <span class="menu-txt"><b>쌤톡스 안내</b><span>안드로이드 알림 모으기 앱</span></span>
+        <span class="menu-arrow" data-ic="chevR" data-size="15"></span>
+      </button>
     </div>
   </div>
 </div>
@@ -665,7 +747,7 @@
       <h3 id="roomsTitle">방 관리 · 숨긴 방</h3>
       <button class="sheet-close" type="button" data-close-sheet aria-label="닫기" data-ic="x" data-size="17"></button>
     </div>
-    <p class="sheet-desc">숨긴 방은 홈 타일과 타임라인에서 빠져요. 구글 시트 원본과 저장된 대화는 그대로 남고, <b>다시 표시</b>하면 바로 돌아와요.</p>
+    <p class="sheet-desc">숨긴 방은 채팅방 타일과 타임라인에서 빠져요. 구글 시트 원본과 저장된 대화는 그대로 남고, <b>다시 표시</b>하면 바로 돌아와요.</p>
     <div class="mgr-sec">
       <div class="mgr-title">표시 중인 방 <span class="mgr-cnt" id="visRoomCount">0</span></div>
       <div class="room-list" id="roomList"></div>
@@ -848,7 +930,10 @@
     clock:'<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>',
     layers:'<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
     info:'<circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>',
-    trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'
+    trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+    dots:'<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>',
+    list:'<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3.5" y1="6" x2="3.51" y2="6"/><line x1="3.5" y1="12" x2="3.51" y2="12"/><line x1="3.5" y1="18" x2="3.51" y2="18"/>',
+    chevR:'<polyline points="9 18 15 12 9 6"/>'
   };
 
   function ic(name, size, sw){
@@ -865,7 +950,8 @@
 
   /* ================= Constants & storage keys ================= */
   var KEYS = {
-    ob: 'talksort_onboarding_hide_v1',
+    ob: 'talksort_onboarding_v3_seen',
+    page: 'talksort_page_v1',
     groups: 'talksort_groups_v1',
     rooms: 'talksort_rooms_v1',
     kw: 'talksort_keywords_v1',
@@ -997,7 +1083,8 @@
     checked: loadChecked(),
     hiddenRooms: loadStrArray(KEYS.hiddenRooms),
     activeRoom: 'all',
-    view: 'home',
+    view: 'rooms',
+    page: (function(){ try{ return sessionStorage.getItem(KEYS.page) === 'timeline' ? 'timeline' : 'rooms'; }catch(e){ return 'rooms'; } })(),
     tlTab: 'all',
     obSlide: 0,
     sheetMode: 'paste',
@@ -1022,10 +1109,11 @@
   var $ = function(id){ return document.getElementById(id); };
   var els = {};
   function grabEls(){
-    ['viewHome','viewRoom','homeScroll','topMeta','livePill','btnRefresh','btnRooms','roomGrid','feedPanel','feedTitle','feedDate','btnHiddenChip','tlTabs','tlList','syncBox',
-     'btnFile','btnPaste','btnSettings','fileInput',
+    ['viewRooms','viewTimeline','viewRoom','roomsScroll','tlScroll','topMeta','livePill','btnRefresh','btnRooms','btnMenu','roomGrid','feedTitle','feedDate','btnHiddenChip','btnTlRefresh','tlTabs','tlList','syncBox',
+     'bottomNav','navRooms','navTimeline','navRoomsBadge','navTimelineBadge','fileInput',
      'btnRoomBack','btnRoomCopy','btnHideRoom','rdIcon','rdName','rdMeta','roomBody',
-     'obBackdrop','obStep','obSkip','obTrack','obDots','obCta','obPrev','obHideChk','obTeams','obRooms','obRoomHint','obAddName','obAddBtn','obAddErr',
+     'obBackdrop','obStep','obSkip','obTrack','obDots','obCta','obPrev','obHideChk',
+     'sheetMenuBackdrop','mnuLive','mnuLiveSub','mnuFile','mnuPaste','mnuRooms','mnuSettings','mnuHelp','mnuSsamtox',
      'sheetPasteBackdrop','pasteTitle','pasteDesc','pasteInput','fileInfo','pasteRoom','pasteErr','btnSample','btnPasteGo',
      'sheetRoomsBackdrop','roomList','hiddenRoomList','visRoomCount','hidRoomCount','newRoomName','btnAddRoom','addRoomErr',
      'sheetSettingsBackdrop','setTeams','setTeam5','setTeam5Hint','setKwList','setKwInput','setKwAdd','btnOpenLiveFromSettings','setLiveState','btnOpenRoomsFromSettings','btnReopenOb','btnClearAll',
@@ -1547,11 +1635,31 @@
       '</div>';
   }
 
-  function renderHome(){
+  function renderRoomsPage(){
     renderTop();
     renderRoomsGrid();
-    renderTimeline();
     renderSyncBox();
+  }
+  function renderBadges(){
+    var entries = roomEntries();
+    var unreadRooms = entries.filter(function(e){ return e.unread > 0; }).length;
+    if(els.navRoomsBadge){
+      els.navRoomsBadge.classList.toggle('hidden', !unreadRooms);
+      els.navRoomsBadge.textContent = unreadRooms ? String(unreadRooms) : '';
+    }
+    var tlCount = undoneOf(timelineMessages()).length;
+    if(els.navTimelineBadge){
+      els.navTimelineBadge.classList.toggle('hidden', !tlCount);
+      els.navTimelineBadge.textContent = tlCount ? (tlCount > 99 ? '99+' : String(tlCount)) : '';
+    }
+  }
+  function renderMenuLive(){
+    if(!els.mnuLiveSub) return;
+    if(isLiveConnected()){
+      els.mnuLiveSub.textContent = '자동 연결됨' + (state.live.lastSyncAt ? (' · 마지막 동기화 ' + fmtClock(state.live.lastSyncAt)) : '');
+    } else {
+      els.mnuLiveSub.textContent = '구글 시트와 연결하면 자동으로 정리돼요';
+    }
   }
 
   /* ================= Rendering: Room detail ================= */
@@ -1559,7 +1667,7 @@
     var r = roomById(state.activeRoom);
     if(!r || isRoomHidden(r.id) || r.on === false){
       state.activeRoom = 'all';
-      showView('home');
+      showView('rooms');
       return;
     }
     var kind = roomKindType(r);
@@ -1671,42 +1779,20 @@
     var ar = state.activeRoom !== 'all' ? roomById(state.activeRoom) : null;
     if(ar && (isRoomHidden(ar.id) || ar.on === false)) state.activeRoom = 'all';
     if(state.view === 'room' && state.activeRoom === 'all'){
-      state.view = 'home';
-      els.viewRoom.classList.add('hidden');
-      els.viewHome.classList.remove('hidden');
+      state.view = state.page || 'rooms';
+      applyView();
     }
-    renderHome();
+    renderRoomsPage();
+    renderTimeline();
+    renderBadges();
     if(state.view === 'room') renderRoomDetail();
     if(state.rooms.length && !els.sheetRoomsBackdrop.classList.contains('hidden')) renderRoomManager();
     if(!els.sheetSettingsBackdrop.classList.contains('hidden')) renderSettings();
     renderRoomSelect();
+    renderMenuLive();
   }
 
   /* ================= Onboarding ================= */
-  function renderObSlide3(){
-    els.obTeams.innerHTML = TEAMS.map(function(t){
-      var on = state.groups.indexOf(t) >= 0;
-      return '<button type="button" class="team-btn' + (on ? ' on' : '') + '" data-obteam="' + t + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + t + '</button>';
-    }).join('');
-    var tl = teamLabel(state.groups);
-    els.obRoomHint.textContent = tl ? ('내 조: ' + tl) : '아직 조를 고르지 않았어요 (나중에 설정에서 변경 가능)';
-    els.obRooms.innerHTML = state.rooms.map(function(r){
-      var label = roomLabel(r, state.groups);
-      var sub = '';
-      if(r.kind === 'teamguide'){
-        sub = '<div class="preset-sub"><span class="preset-sub-label">5번 방 조 선택</span><span class="select-wrap mini"><select class="select mini-select" data-obteam5="1" aria-label="5번 방 조 선택">' + team5Options(r.group) + '</select><span class="select-chev">' + ic('chevD', 14) + '</span></span></div>';
-      } else if(r.kind === 'newage'){
-        sub = '<div class="preset-sub"><span class="preset-sub-label">내 조 선택에 따라 자동 변경</span></div>';
-      }
-      return '<div class="preset-wrap">' +
-        '<button type="button" class="preset-row' + (r.on ? ' on' : '') + '" data-obroom="' + esc(r.id) + '" aria-pressed="' + (r.on ? 'true' : 'false') + '">' +
-          '<span class="preset-left"><span class="pchk">' + (r.on ? ic('check', 11, 3) : '') + '</span><span class="rdot" style="background:' + r.color + '"></span><span class="preset-name">' + esc(label) + '</span></span>' +
-          '<span class="preset-kind">' + (r.kind === 'sheet' ? '실시간' : (r.kind === 'custom' ? '직접 추가' : '기본')) + '</span>' +
-        '</button>' + sub +
-      '</div>';
-    }).join('');
-  }
-
   function renderOnboarding(){
     var slides = document.querySelectorAll('#obTrack .ob-slide');
     slides.forEach(function(s){ s.classList.toggle('active', Number(s.dataset.slide) === state.obSlide); });
@@ -1714,14 +1800,14 @@
     els.obDots.innerHTML = [0, 1, 2].map(function(i){
       return '<button type="button" class="ob-dot' + (i === state.obSlide ? ' on' : '') + '" data-dot="' + i + '" aria-label="' + (i + 1) + '장으로"></button>';
     }).join('');
-    els.obCta.textContent = state.obSlide === 2 ? '선택한 방으로 시작하기' : '다음';
+    els.obCta.textContent = state.obSlide === 2 ? '시작하기' : '다음';
     if(els.obPrev) els.obPrev.classList.toggle('hidden', state.obSlide === 0);
-    if(state.obSlide === 2) renderObSlide3();
     els.obTrack.scrollTop = 0;
   }
 
   function openOnboarding(slide){
     state.obSlide = slide || 0;
+    closeSheets();
     els.obHideChk.checked = lsGet(KEYS.ob) === '1';
     els.obBackdrop.classList.remove('hidden');
     renderOnboarding();
@@ -1733,7 +1819,7 @@
   }
 
   /* ================= Sheets / confirm ================= */
-  var SHEETS = ['sheetPasteBackdrop', 'sheetRoomsBackdrop', 'sheetSettingsBackdrop', 'sheetSsamtoxBackdrop', 'sheetCopyBackdrop', 'sheetLiveBackdrop'];
+  var SHEETS = ['sheetMenuBackdrop', 'sheetPasteBackdrop', 'sheetRoomsBackdrop', 'sheetSettingsBackdrop', 'sheetSsamtoxBackdrop', 'sheetCopyBackdrop', 'sheetLiveBackdrop'];
   function closeSheets(){
     SHEETS.forEach(function(id){ var el = $(id); if(el) el.classList.add('hidden'); });
   }
@@ -2103,10 +2189,6 @@
     }
     saveGroups();
     renderAll();
-    if(!els.obBackdrop.classList.contains('hidden')){
-      els.obHideChk.checked = lsGet(KEYS.ob) === '1';
-      renderObSlide3();
-    }
   }
   function setTeamGuideGroup(val){
     var r = state.rooms.filter(function(x){ return x.kind === 'teamguide'; })[0];
@@ -2114,7 +2196,6 @@
     r.group = TEAMS.indexOf(val) >= 0 ? val : '';
     saveRooms();
     renderAll();
-    if(!els.obBackdrop.classList.contains('hidden')) renderObSlide3();
   }
   function addKeyword(raw){
     var k = String(raw || '').trim();
@@ -2151,7 +2232,7 @@
     if(!r) return;
     if(!isRoomHidden(id)){ state.hiddenRooms.push(id); saveHiddenRooms(); }
     if(state.activeRoom === id) state.activeRoom = 'all';
-    if(state.view === 'room') showView('home'); else renderAll();
+    if(state.view === 'room') showView('rooms'); else renderAll();
     toast("'" + roomLabel(r, state.groups) + "' 방을 숨겼어요 · 방 관리에서 다시 표시할 수 있어요");
   }
   function unhideRoom(id){
@@ -2193,7 +2274,7 @@
         state.checked = {};
         persistMessages(); saveChecked();
         state.activeRoom = 'all'; state.tlTab = 'all';
-        showView('home');
+        showView('rooms');
         renderAll();
         toast(n + '건을 모두 비웠어요');
       }
@@ -2279,7 +2360,7 @@
     closeSheets();
     state.activeRoom = 'all';
     state.tlTab = 'all';
-    showView('home');
+    showView('timeline');
     renderAll();
     toast("'" + roomLabelById(roomId) + "' 방에 " + added.length + '건을 정리했어요');
   }
@@ -2295,7 +2376,7 @@
       closeSheets();
       state.activeRoom = 'all';
       state.tlTab = 'all';
-      showView('home');
+      showView('timeline');
       renderAll();
       toast('샘플 대화 ' + SAMPLE_MSGS.length + '건으로 화면을 체험해 보세요');
       return;
@@ -2309,7 +2390,7 @@
     closeSheets();
     state.activeRoom = 'all';
     state.tlTab = 'all';
-    showView('home');
+    showView('timeline');
     renderAll();
     toast('샘플 대화 ' + add.length + '건을 더했어요');
   }
@@ -2426,19 +2507,37 @@
     return out;
   }
 
-  /* ================= View switching ================= */
+  /* ================= View switching (2페이지 + 방 상세) ================= */
+  function savePage(page){
+    state.page = page === 'timeline' ? 'timeline' : 'rooms';
+    try{ sessionStorage.setItem(KEYS.page, state.page); }catch(e){}
+  }
+  function applyView(){
+    var v = state.view;
+    els.viewRooms.classList.toggle('hidden', v !== 'rooms');
+    els.viewTimeline.classList.toggle('hidden', v !== 'timeline');
+    els.viewRoom.classList.toggle('hidden', v !== 'room');
+    els.bottomNav.classList.toggle('hidden', v === 'room');
+    els.navRooms.classList.toggle('on', v === 'rooms');
+    els.navTimeline.classList.toggle('on', v === 'timeline');
+    if(v === 'rooms') els.navRooms.setAttribute('aria-current', 'page'); else els.navRooms.removeAttribute('aria-current');
+    if(v === 'timeline') els.navTimeline.setAttribute('aria-current', 'page'); else els.navTimeline.removeAttribute('aria-current');
+  }
   function showView(name){
-    state.view = name === 'room' ? 'room' : 'home';
+    if(name === 'room') state.view = 'room';
+    else if(name === 'timeline'){ state.view = 'timeline'; savePage('timeline'); }
+    else { state.view = 'rooms'; savePage('rooms'); }
+    applyView();
     if(state.view === 'room'){
-      els.viewHome.classList.add('hidden');
-      els.viewRoom.classList.remove('hidden');
       els.roomBody.scrollTop = 0;
       renderRoomDetail();
+    } else if(state.view === 'timeline'){
+      els.tlScroll.scrollTop = 0;
+      renderTimeline();
     } else {
-      els.viewRoom.classList.add('hidden');
-      els.viewHome.classList.remove('hidden');
-      renderHome();
+      renderRoomsPage();
     }
+    renderBadges();
   }
   function openRoom(id){
     var r = roomById(id);
@@ -2448,27 +2547,32 @@
   }
   function backToRooms(){
     state.activeRoom = 'all';
-    showView('home');
-    els.homeScroll.scrollTop = 0;
+    showView('rooms');
+    els.roomsScroll.scrollTop = 0;
   }
 
   /* ================= Events ================= */
+  function onRefresh(){
+    if(isLiveConnected()) syncLive('manual');
+    else openLiveModal();
+  }
   function bindEvents(){
-    // Home grid & timeline
+    // Page 1 · 채팅방 타일 그리드
     els.roomGrid.addEventListener('click', function(e){
       var tile = e.target.closest('[data-roomtile]');
       if(tile){ openRoom(tile.dataset.roomtile); return; }
       if(e.target.closest('[data-filetile]')){
         state.tlTab = 'file';
-        renderHome();
-        try{ els.feedPanel.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(err){ els.feedPanel.scrollIntoView(); }
+        showView('timeline');
       }
     });
+    // Page 2 · 타임라인 탭 & 카드
     els.tlTabs.addEventListener('click', function(e){
       var tab = e.target.closest('[data-tab]');
       if(!tab) return;
       state.tlTab = tab.dataset.tab;
       renderTimeline();
+      els.tlScroll.scrollTop = 0;
     });
     els.tlList.addEventListener('click', function(e){
       var chk = e.target.closest('[data-check]');
@@ -2477,12 +2581,35 @@
       if(res){ restoreDone(res.dataset.restore); return; }
     });
     els.livePill.addEventListener('click', openLiveModal);
-    els.btnRefresh.addEventListener('click', function(){
-      if(isLiveConnected()) syncLive('manual');
-      else openLiveModal();
-    });
+    els.btnRefresh.addEventListener('click', onRefresh);
+    els.btnTlRefresh.addEventListener('click', onRefresh);
     els.btnRooms.addEventListener('click', openRoomManager);
     els.btnHiddenChip.addEventListener('click', openRoomManager);
+    els.btnMenu.addEventListener('click', function(){
+      renderMenuLive();
+      openSheet('sheetMenuBackdrop');
+    });
+
+    // 하단 내비게이션 (2페이지)
+    els.bottomNav.addEventListener('click', function(e){
+      var b = e.target.closest('[data-nav]');
+      if(!b) return;
+      if(b.dataset.nav === 'timeline') showView('timeline');
+      else showView('rooms');
+    });
+
+    // ··· 메뉴 시트
+    els.mnuLive.addEventListener('click', function(){ closeSheets(); openLiveModal(); });
+    els.mnuFile.addEventListener('click', function(){ closeSheets(); els.fileInput.click(); });
+    els.mnuPaste.addEventListener('click', function(){ closeSheets(); openPasteSheet('paste'); });
+    els.mnuRooms.addEventListener('click', function(){ closeSheets(); openRoomManager(); });
+    els.mnuSettings.addEventListener('click', function(){ closeSheets(); renderSettings(); renderRoomSelect(); openSheet('sheetSettingsBackdrop'); });
+    els.mnuHelp.addEventListener('click', function(){ closeSheets(); openOnboarding(0); });
+    els.mnuSsamtox.addEventListener('click', function(){ closeSheets(); openSheet('sheetSsamtoxBackdrop'); });
+    els.fileInput.addEventListener('change', function(e){
+      var f = e.target.files && e.target.files[0];
+      if(f) handleFile(f);
+    });
 
     // Room detail
     els.btnRoomBack.addEventListener('click', backToRooms);
@@ -2491,20 +2618,11 @@
     });
     els.btnRoomCopy.addEventListener('click', copyRoomSummary);
 
-    // Sync CTA (home bottom)
+    // Sync CTA (채팅방 하단)
     els.syncBox.addEventListener('click', function(e){
       if(e.target.closest('#btnSsamtox')) openSheet('sheetSsamtoxBackdrop');
       else if(e.target.closest('#btnLiveOpen2')) openLiveModal();
     });
-
-    // FAB
-    els.btnFile.addEventListener('click', function(){ els.fileInput.click(); });
-    els.fileInput.addEventListener('change', function(e){
-      var f = e.target.files && e.target.files[0];
-      if(f) handleFile(f);
-    });
-    els.btnPaste.addEventListener('click', function(){ openPasteSheet('paste'); });
-    els.btnSettings.addEventListener('click', function(){ renderSettings(); renderRoomSelect(); openSheet('sheetSettingsBackdrop'); });
 
     // Onboarding
     els.obSkip.addEventListener('click', function(){ closeOnboarding(); });
@@ -2532,10 +2650,8 @@
     }, { passive: true });
     els.obCta.addEventListener('click', function(){
       if(state.obSlide < 2){ state.obSlide++; renderOnboarding(); return; }
-      var noTeam = state.groups.length === 0;
       closeOnboarding();
       renderAll();
-      if(noTeam) toast('조를 고르지 않아도 시작할 수 있어요. 설정에서 언제든 바꿀 수 있어요.');
     });
     els.obDots.addEventListener('click', function(e){
       var d = e.target.closest('[data-dot]');
@@ -2544,37 +2660,11 @@
     els.obBackdrop.addEventListener('click', function(e){
       if(e.target === els.obBackdrop) closeOnboarding();
     });
-    els.obTeams.addEventListener('click', function(e){
-      var b = e.target.closest('[data-obteam]');
-      if(b) toggleGroup(b.dataset.obteam);
-    });
-    els.obRooms.addEventListener('click', function(e){
-      var row = e.target.closest('[data-obroom]');
-      if(!row) return;
-      var r = roomById(row.dataset.obroom);
-      if(!r) return;
-      r.on = !r.on;
-      saveRooms();
-      renderAll();
-      renderObSlide3();
-    });
-    els.obRooms.addEventListener('change', function(e){
-      if(e.target && e.target.matches('select[data-obteam5]')) setTeamGuideGroup(e.target.value);
-    });
-    els.obAddBtn.addEventListener('click', function(){
-      var res = addRoom(els.obAddName.value, COLORS[state.rooms.length % COLORS.length]);
-      if(res.ok){
-        els.obAddName.value = '';
-        els.obAddErr.classList.add('hidden');
-        renderObSlide3();
-        toast("'" + state.rooms[state.rooms.length - 1].name + "' 방을 추가했어요");
-      } else {
-        els.obAddErr.textContent = res.msg;
-        els.obAddErr.classList.remove('hidden');
-      }
-    });
-    els.obAddName.addEventListener('keydown', function(e){
-      if(e.key === 'Enter'){ e.preventDefault(); els.obAddBtn.click(); }
+    document.addEventListener('keydown', function(e){
+      if(els.obBackdrop.classList.contains('hidden')) return;
+      if(e.key === 'ArrowRight' && state.obSlide < 2){ state.obSlide++; renderOnboarding(); }
+      else if(e.key === 'ArrowLeft' && state.obSlide > 0){ state.obSlide--; renderOnboarding(); }
+      else if(e.key === 'Escape') closeOnboarding();
     });
 
     // Paste sheet
@@ -2698,6 +2788,8 @@
     grabEls();
     paintStaticIcons(document);
     migrateLegacyHidden();
+    state.view = state.page;
+    applyView();
     renderSettings();
     renderRoomSelect();
     bindEvents();
