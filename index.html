@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- 톡정리 — 2026-12-28 · 안드로이드 뒤로가기: 열린 시트·방 상세·채팅방 탭을 먼저 닫음 -->
 <html lang="ko" data-wide>
 <head>
 <meta charset="utf-8">
@@ -1267,6 +1268,52 @@
   var result = { cls:{}, kwHits:{}, dup:{} };
   var digest = null;
   var dataVer = 0;
+
+  /* ================= 안드로이드 뒤로가기: 열린 시트·보조 화면을 먼저 닫기 ================= */
+  var BackStack = (function(){
+    var MARK = 'tsBack';
+    var layers = [];
+    function depth(){ var s = history.state; return (s && s[MARK]) ? s.d : 0; }
+    function top(){ return layers.length ? layers[layers.length - 1] : null; }
+    function syncHistory(){
+      var s = history.state;
+      if(s && s[MARK] && s.d > layers.length){ try{ history.back(); }catch(e){} }
+    }
+    function push(id, close){
+      var t = top();
+      if(t && t.id === id){ t.close = close; return; }
+      layers.push({ id: id, close: close });
+      try{ history.pushState({ tsBack: true, d: layers.length }, ''); }catch(e){}
+    }
+    function replace(id, close){
+      var t = top();
+      if(t){ t.id = id; t.close = close; }
+      else push(id, close);
+    }
+    function remove(id){
+      for(var i = layers.length - 1; i >= 0; i--){
+        if(layers[i].id === id){ layers.splice(i, 1); syncHistory(); return true; }
+      }
+      return false;
+    }
+    function has(id){
+      for(var i = 0; i < layers.length; i++){ if(layers[i].id === id) return true; }
+      return false;
+    }
+    window.addEventListener('popstate', function(){
+      var d = depth();
+      while(layers.length > d){
+        var t = layers.pop();
+        try{ if(t.close) t.close(); }catch(e){}
+      }
+      if(layers.length < d){
+        try{ history.replaceState(layers.length ? { tsBack: true, d: layers.length } : null, ''); }catch(e){}
+      }
+    });
+    // 새로고침으로 남은 이전 기록 표시는 기본 화면에 맞춰 정리합니다.
+    try{ if(history.state && history.state[MARK]) history.replaceState(null, ''); }catch(e){}
+    return { push: push, replace: replace, remove: remove, has: has, top: top };
+  })();
 
   /* ================= DOM refs ================= */
   var $ = function(id){ return document.getElementById(id); };
@@ -2748,7 +2795,7 @@
     var ar = state.activeRoom !== 'all' ? roomById(state.activeRoom) : null;
     if(ar && (isRoomHidden(ar.id) || ar.on === false)){
       state.activeRoom = 'all';
-      if(state.view === 'room'){ state.view = 'page'; applyView(); }
+      if(state.view === 'room'){ state.view = 'page'; applyView(); BackStack.remove('room'); }
     }
     renderLiveChip();
     renderToday();
@@ -2775,30 +2822,42 @@
     els.obPrev.classList.toggle('hidden', state.obSlide === 0);
     els.obTrack.scrollTop = 0;
   }
-  function openOnboarding(slide){
-    state.obSlide = slide || 0;
-    closeSheets();
-    els.obHideChk.checked = lsGet(KEYS.ob) === '1';
-    els.obBackdrop.classList.remove('hidden');
-    renderOnboarding();
-  }
-  function closeOnboarding(){
+  function hideOnboarding(){
     if(els.obHideChk.checked) lsSet(KEYS.ob, '1');
     else lsDel(KEYS.ob);
     els.obBackdrop.classList.add('hidden');
   }
+  function openOnboarding(slide){
+    state.obSlide = slide || 0;
+    hideSheets();
+    els.obHideChk.checked = lsGet(KEYS.ob) === '1';
+    els.obBackdrop.classList.remove('hidden');
+    renderOnboarding();
+    if(BackStack.top() && BackStack.top().id === 'sheet') BackStack.replace('onboarding', hideOnboarding);
+    else BackStack.push('onboarding', hideOnboarding);
+  }
+  function closeOnboarding(){
+    hideOnboarding();
+    BackStack.remove('onboarding');
+  }
 
   /* ================= Sheets / confirm ================= */
   var SHEETS = ['sheetSourceBackdrop', 'sheetChatterBackdrop', 'sheetFilesBackdrop', 'sheetMenuBackdrop', 'sheetPasteBackdrop', 'sheetRoomsBackdrop', 'sheetSettingsBackdrop', 'sheetStarlightBackdrop', 'sheetLiveBackdrop', 'sheetCopyBackdrop'];
-  function closeSheets(){
+  function hideSheets(){
     SHEETS.forEach(function(id){ var el = $(id); if(el) el.classList.add('hidden'); });
   }
+  function closeSheets(){
+    hideSheets();
+    BackStack.remove('sheet');
+  }
   function openSheet(id){
-    closeSheets();
+    hideSheets();
     var el = $(id);
     if(el) el.classList.remove('hidden');
+    BackStack.push('sheet', hideSheets);
   }
   var cfmCb = null;
+  function hideConfirmUI(){ $('cfmBackdrop').classList.add('hidden'); cfmCb = null; }
   function showConfirm(opts){
     $('cfmTitle').textContent = opts.title || '확인';
     $('cfmDesc').textContent = opts.desc || '';
@@ -2807,8 +2866,13 @@
     ok.className = opts.danger ? 'btn-danger' : 'btn-dark';
     cfmCb = opts.onOk || null;
     $('cfmBackdrop').classList.remove('hidden');
+    BackStack.push('confirm', hideConfirmUI);
   }
-  function hideConfirm(){ $('cfmBackdrop').classList.add('hidden'); cfmCb = null; }
+  function hideConfirm(){
+    if($('cfmBackdrop').classList.contains('hidden')){ cfmCb = null; return; }
+    hideConfirmUI();
+    BackStack.remove('confirm');
+  }
 
   /* ================= Copy helpers ================= */
   function copyText(text){
@@ -3200,7 +3264,7 @@
     if(!isRoomHidden(id)){ state.hiddenRooms.push(id); saveHiddenRooms(); }
     if(state.activeRoom === id){
       state.activeRoom = 'all';
-      if(state.view === 'room'){ state.view = 'page'; applyView(); setPage('rooms'); }
+      if(state.view === 'room'){ exitRoomLayer(); }
     }
     renderAll();
     toast("'" + roomShortLabel(r) + "' 방을 숨겼어요 · 방 관리에서 다시 표시할 수 있어요");
@@ -3444,10 +3508,17 @@
     var dots = els.hintDots.querySelectorAll('i');
     for(var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i === idx);
   }
-  function setPage(name){
+  function setPageUI(name){
     state.page = name === 'rooms' ? 'rooms' : 'today';
     savePage(state.page);
     applyPage();
+  }
+  function setPage(name){
+    var next = name === 'rooms' ? 'rooms' : 'today';
+    if(state.page === next) return;
+    setPageUI(next);
+    if(next === 'rooms') BackStack.push('page:rooms', function(){ setPageUI('today'); });
+    else BackStack.remove('page:rooms');
   }
   function applyView(){
     var inRoom = state.view === 'room';
@@ -3468,12 +3539,31 @@
     applyView();
     els.roomBody.scrollTop = 0;
     renderRoomDetail();
+    var t = BackStack.top();
+    if(t && t.id === 'sheet'){ hideSheets(); BackStack.replace('room', closeRoomFromBack); }
+    else BackStack.push('room', closeRoomFromBack);
   }
-  function closeRoom(){
+  function closeRoomFromBack(){
     state.activeRoom = 'all';
     state.view = 'page';
     applyView();
-    setPage('rooms');
+    renderAll();
+  }
+  // 방 상세에서 나가기: 채팅방 탭이 이미 기록에 있으면 그 기록으로 돌아가고,
+  // 오늘 요약에서 바로 들어온 경우에는 지금 기록 칸을 '채팅방'으로 바꿉니다.
+  function exitRoomLayer(){
+    state.activeRoom = 'all';
+    state.view = 'page';
+    applyView();
+    if(state.page === 'rooms' && BackStack.has('page:rooms')){
+      BackStack.remove('room');
+    } else {
+      setPageUI('rooms');
+      BackStack.replace('page:rooms', function(){ setPageUI('today'); });
+    }
+  }
+  function closeRoom(){
+    exitRoomLayer();
     renderAll();
   }
 
@@ -3519,7 +3609,7 @@
 
   /* ================= Events ================= */
   function onRefresh(){
-    if(isLiveConnected()) syncLive('manual');
+    if(isLiveConnected()){ closeSheets(); syncLive('manual'); }
     else openLiveModal();
   }
   function openMenu(){
@@ -3611,10 +3701,11 @@
     els.srcDoneBtn.addEventListener('click', onSrcDone);
     els.srcOpenRoom.addEventListener('click', function(){
       var src = state.src;
-      closeSheets();
-      if(!src) return;
+      if(!src){ closeSheets(); return; }
       var m = msgById(src.msgId);
-      if(m) openRoom(m.roomId);
+      var r = m ? roomById(m.roomId) : null;
+      if(r && !isRoomHidden(r.id) && r.on !== false) openRoom(r.id);
+      else { closeSheets(); if(m) openRoom(m.roomId); }
     });
     els.filesList.addEventListener('click', function(e){
       var b = e.target.closest('[data-filesrc]');
@@ -3622,14 +3713,14 @@
     });
 
     // ---- Menu sheet
-    els.mnuLive.addEventListener('click', function(){ closeSheets(); openLiveModal(); });
-    els.mnuStarlight.addEventListener('click', function(){ closeSheets(); openSheet('sheetStarlightBackdrop'); });
+    els.mnuLive.addEventListener('click', function(){ openLiveModal(); });
+    els.mnuStarlight.addEventListener('click', function(){ openSheet('sheetStarlightBackdrop'); });
     els.mnuFile.addEventListener('click', function(){ closeSheets(); els.fileInput.click(); });
-    els.mnuPaste.addEventListener('click', function(){ closeSheets(); openPasteSheet('paste'); });
-    els.mnuRefresh.addEventListener('click', function(){ closeSheets(); onRefresh(); });
-    els.mnuRooms.addEventListener('click', function(){ closeSheets(); openRoomManager(); });
-    els.mnuSettings.addEventListener('click', function(){ closeSheets(); renderSettings(); renderRoomSelect(); openSheet('sheetSettingsBackdrop'); });
-    els.mnuHelp.addEventListener('click', function(){ closeSheets(); openOnboarding(0); });
+    els.mnuPaste.addEventListener('click', function(){ openPasteSheet('paste'); });
+    els.mnuRefresh.addEventListener('click', function(){ onRefresh(); });
+    els.mnuRooms.addEventListener('click', function(){ openRoomManager(); });
+    els.mnuSettings.addEventListener('click', function(){ renderSettings(); renderRoomSelect(); openSheet('sheetSettingsBackdrop'); });
+    els.mnuHelp.addEventListener('click', function(){ openOnboarding(0); });
     els.fileInput.addEventListener('change', function(e){
       var f = e.target.files && e.target.files[0];
       if(f) handleFile(f);
@@ -3759,7 +3850,7 @@
     });
     els.liveKeyInput.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); onLiveSave(); } });
     els.liveUrlInput.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); els.liveKeyInput.focus(); } });
-    els.btnReopenOb.addEventListener('click', function(){ closeSheets(); openOnboarding(0); });
+    els.btnReopenOb.addEventListener('click', function(){ openOnboarding(0); });
     els.btnClearAll.addEventListener('click', clearAllMessages);
 
     // ---- Confirm
@@ -3785,6 +3876,7 @@
     migrateLegacyHidden();
     applyPage();
     applyView();
+    if(state.page === 'rooms') BackStack.push('page:rooms', function(){ setPageUI('today'); });
     renderSettings();
     renderRoomSelect();
     bindEvents();
