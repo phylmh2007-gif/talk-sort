@@ -2301,7 +2301,7 @@
     var ua = navigator.userAgent || '';
     if(/Android/i.test(ua)){
       toast('카카오톡을 여는 중…');
-      try{ location.href = 'intent:#Intent;scheme=kakaotalk;package=com.kakao.talk;end'; return; }catch(e){}
+      try{ location.href = 'kakaotalk://'; return; }catch(e){}
     }
     toast('휴대폰에서 누르면 카카오톡으로 바로 넘어가요');
   }
