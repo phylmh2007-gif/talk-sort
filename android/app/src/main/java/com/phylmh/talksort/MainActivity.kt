@@ -74,8 +74,15 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
     private var filterRoom: String? = null
     private var lastHidden = 0
     private var lastHasTest = false
+    /** 이 화면이 지금 앞에 떠 있는지 (카톡 열기 감시용: onResume=true / onPause=false) */
+    private var resumed = false
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+
+    companion object {
+        /** contentIntent 를 보낸 뒤 이만큼 지나도 이 화면이 그대로면 카카오톡 앱 실행으로 한 번 더 시도한다. */
+        const val KAKAO_WATCHDOG_MS = 1200L
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // 폰이 다크모드여도 항상 톡정리 v6 웹과 같은 밝은 화면으로 고정한다.
@@ -120,6 +127,7 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
 
     override fun onResume() {
         super.onResume()
+        resumed = true
         AppEvents.onUnseenChanged = { main.post { refresh() } }
         updateBanner()
         ensureListenerAndPull()
@@ -173,6 +181,7 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
     }
 
     override fun onPause() {
+        resumed = false
         AppEvents.onUnseenChanged = null
         super.onPause()
     }
@@ -270,7 +279,7 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
         for ((room, cnt) in counts) {
             val isGroup = groupByRoom[room] ?: true
             val dot = if (isGroup) Design.TONE_DOT[Design.roomToneIndex(room)] else 0xFF7C3AED.toInt()
-            addChip(room, cnt, dot, filterRoom == room) {
+            addChip(RoomLabels.short(room), cnt, dot, filterRoom == room) {
                 filterRoom = room
                 refresh()
             }
@@ -429,6 +438,12 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
         openKakao(row)
     }
 
+    /** 펼친 카드의 [전체 복사] — 저장된 원문 그대로 클립보드에 넣는다. */
+    override fun onCopy(row: Row) {
+        val ok = ReplyFallback.copyToClipboard(this, row.message.body)
+        toast(if (ok) "원문 전체를 복사했어요" else "복사하지 못했어요")
+    }
+
     /**
      * 답장 입력 시트. 알림이 아직 떠 있으면 RemoteInput 으로 바로 보내고,
      * 이미 사라졌거나 한 번 보내 만료된 카드라도 버튼이 잠기지 않는다:
@@ -509,27 +524,24 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
         }
     }
 
+    /**
+     * `[카톡]`: ① 알림 contentIntent(그 채팅방으로) → ② 카카오톡 앱 실행 → ③ 안내 토스트.
+     * Android 14 는 contentIntent.send() 가 예외 없이 끝나도 화면 전환이 막히는 경우가 있어,
+     * 잠시 뒤에도 이 화면이 그대로면 카카오톡 앱 실행으로 한 번 더 시도한다(조용한 먹통 방지).
+     */
     private fun openKakao(row: Row) {
         val sbn = KakaoNotificationListener.findActive(row.message.notifKey)
-        val pi = sbn?.notification?.contentIntent
-        if (pi != null) {
-            try {
-                pi.send()
-                return
-            } catch (_: Throwable) {
-                // 아래 카카오톡 실행으로 넘어간다
+        when (KakaoOpener.open(this, sbn)) {
+            KakaoOpener.Route.FAILED -> toast(KakaoOpener.MSG_FAILED)
+            KakaoOpener.Route.APP_LAUNCH -> {}
+            KakaoOpener.Route.CONTENT_INTENT -> {
+                main.postDelayed({
+                    if (resumed && !isFinishing && !isDestroyed) {
+                        if (KakaoOpener.launchApp(this) == KakaoOpener.Route.FAILED) toast(KakaoOpener.MSG_FAILED)
+                    }
+                }, KAKAO_WATCHDOG_MS)
             }
         }
-        val launch = packageManager.getLaunchIntentForPackage(NotificationParser.KAKAO_PACKAGE)
-        if (launch != null) {
-            try {
-                startActivity(launch)
-                return
-            } catch (_: Throwable) {
-                // 아래 안내
-            }
-        }
-        toast("카카오톡을 열 수 없어요.")
     }
 
     // ---------- 공통 시트 ----------
@@ -860,7 +872,7 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
                     val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                     lp.bottomMargin = dp(6)
                     col.layoutParams = lp
-                    col.addView(textView("${m.room} · ${TimeText.short(m.postedAt)}", 11.5f, Design.INK4, true))
+                    col.addView(textView("${RoomLabels.short(m.room)} · ${TimeText.short(m.postedAt)}", 11.5f, Design.INK4, true))
                     val bodyView = textView(m.body, 14f, color(R.color.text), true)
                     bodyView.setPadding(0, dp(4), 0, dp(8))
                     bodyView.setLineSpacing(0f, 1.2f)
@@ -960,7 +972,7 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
             card.layoutParams = lp
 
             val meta = textView(
-                "${if (m.isGroup) m.room else "개인 채팅"} · ${m.sender.ifEmpty { m.room }} · ${TimeText.short(m.postedAt)}",
+                "${if (m.isGroup) RoomLabels.short(m.room) else "개인 채팅"} · ${m.sender.ifEmpty { m.room }} · ${TimeText.short(m.postedAt)}",
                 11f, Design.INK4, true
             )
             meta.maxLines = 1

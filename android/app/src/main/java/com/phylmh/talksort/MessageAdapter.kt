@@ -22,6 +22,18 @@ class MessageAdapter(private val host: MainActivity) : RecyclerView.Adapter<Mess
         fun onJunk(row: Row)
         fun onReply(row: Row)
         fun onKakao(row: Row)
+        fun onCopy(row: Row)
+    }
+
+    companion object {
+        /**
+         * 접힌 카드(2줄)에는 다 담기지 않을 만큼 긴 본문인지.
+         * 390dp 폭·17sp 기준 한 줄에 약 19~20자, 두 줄이면 ~40자. 여유를 두고 30자.
+         * 맥락이 2줄 이상이면 언제든 펼쳐 앞뒤 맥락을 볼 수 있다.
+         */
+        const val PREVIEW_MAX_CHARS = 30
+
+        fun canExpand(row: Row): Boolean = row.context.size > 1 || row.message.body.length > PREVIEW_MAX_CHARS
     }
 
     var listener: Listener? = null
@@ -50,16 +62,17 @@ class MessageAdapter(private val host: MainActivity) : RecyclerView.Adapter<Mess
         val ctx = host
         val isDm = !m.isGroup
 
-        val canExpand = row.context.size > 1
+        val canExpand = canExpand(row)
         val isExpanded = canExpand && expanded.contains(m.id)
+        val hasContext = row.context.size > 1
 
         // 펼친 카드는 코발트 테두리 + 살짝 뜬 그림자 (v6 .card.open)
         holder.card.strokeColor = if (isExpanded) Design.COBALT_LINE else Design.CARD_LINE
         holder.card.strokeWidth = ctx.dp(1)
         holder.card.cardElevation = ctx.dp(if (isExpanded) 4 else 3).toFloat()
 
-        // 방 배지: 개인톡은 '개인 채팅'(보라) + 종류 태그, 단톡방은 방 이름 색 배지
-        holder.badge.text = if (isDm) "개인 채팅" else m.room
+        // 방 배지: 개인톡은 '개인 채팅'(보라) + 종류 태그, 단톡방은 방 이름 색 배지(긴 이름은 표시용으로 축약, DB 원문은 그대로)
+        holder.badge.text = if (isDm) "개인 채팅" else RoomLabels.short(m.room)
         val (bbg, bfg) = RoomColors.badge(ctx, m.room, m.isGroup)
         holder.badge.background = Design.rounded(ctx, bbg, 7f)
         holder.badge.setTextColor(bfg)
@@ -79,11 +92,26 @@ class MessageAdapter(private val host: MainActivity) : RecyclerView.Adapter<Mess
 
         holder.body.text = m.body
         if (isExpanded) {
+            // 펼친 카드: 본문을 줄 제한·말줄임 없이 원문 전체로 보여 준다
             holder.body.maxLines = Int.MAX_VALUE
             holder.body.ellipsize = null
+            holder.btnCopy.visibility = View.VISIBLE
+            holder.btnCopy.setOnClickListener { listener?.onCopy(row) }
+            if (hasContext) {
+                holder.ctxBox.visibility = View.VISIBLE
+                bindContext(holder.ctxBox, row.context)
+            } else {
+                holder.ctxBox.visibility = View.GONE
+                holder.ctxBox.removeAllViews()
+            }
+            holder.ctxHint.visibility = View.VISIBLE
         } else {
             holder.body.maxLines = 2
             holder.body.ellipsize = TextUtils.TruncateAt.END
+            holder.btnCopy.visibility = View.GONE
+            holder.ctxBox.visibility = View.GONE
+            holder.ctxBox.removeAllViews()
+            holder.ctxHint.visibility = View.GONE
         }
 
         // 보낸 사람: 원형 아바타(첫 글자) + 이름
@@ -92,16 +120,6 @@ class MessageAdapter(private val host: MainActivity) : RecyclerView.Adapter<Mess
         val (a0, a1) = Design.avatarColors(m.room, m.isGroup)
         holder.avatar.background = Design.gradient(ctx, intArrayOf(a0, a1), 999f)
         holder.sender.text = senderName
-
-        if (isExpanded) {
-            holder.ctxBox.visibility = View.VISIBLE
-            bindContext(holder.ctxBox, row.context)
-            holder.ctxHint.visibility = View.VISIBLE
-        } else {
-            holder.ctxBox.visibility = View.GONE
-            holder.ctxBox.removeAllViews()
-            holder.ctxHint.visibility = View.GONE
-        }
 
         holder.inner.setOnClickListener {
             if (!canExpand) return@setOnClickListener
@@ -168,6 +186,9 @@ class MessageAdapter(private val host: MainActivity) : RecyclerView.Adapter<Mess
             txt.textSize = 13f
             txt.setLineSpacing(0f, 1.35f)
             txt.setLetterSpacing(-0.012f)
+            // 펼침 영역의 메시지 줄도 줄 제한 없이 원문 전체를 보여 준다
+            txt.maxLines = Int.MAX_VALUE
+            txt.ellipsize = null
 
             if (line.isTarget) {
                 // 대상 메시지: 좌측 코발트 포인트 바 + 연한 블루 배경 + 굵은 본문
@@ -219,6 +240,7 @@ class MessageAdapter(private val host: MainActivity) : RecyclerView.Adapter<Mess
         val avatar: TextView = view.findViewById(R.id.avatar)
         val sender: TextView = view.findViewById(R.id.sender)
         val ctxBox: LinearLayout = view.findViewById(R.id.ctxBox)
+        val btnCopy: TextView = view.findViewById(R.id.btnCopy)
         val ctxHint: TextView = view.findViewById(R.id.ctxHint)
         val btnDone: TextView = view.findViewById(R.id.btnDone)
         val btnJunk: TextView = view.findViewById(R.id.btnJunk)

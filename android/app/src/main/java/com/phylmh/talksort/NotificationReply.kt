@@ -79,35 +79,9 @@ object ReplyFallback {
         }
     }
 
-    /** 알림의 contentIntent → 없으면 카카오톡 실행. 성공하면 true. */
+    /** 알림의 contentIntent → 없으면 카카오톡 실행. 성공하면 true. `[카톡]` 버튼과 같은 [KakaoOpener] 를 쓴다. */
     fun openKakao(ctx: Context, sbn: StatusBarNotification?): Boolean {
-        val pi = try {
-            sbn?.notification?.contentIntent
-        } catch (_: Throwable) {
-            null
-        }
-        if (pi != null) {
-            try {
-                pi.send()
-                return true
-            } catch (_: Throwable) {
-                // 아래 카카오톡 실행으로 넘어간다
-            }
-        }
-        val launch = try {
-            ctx.packageManager.getLaunchIntentForPackage(NotificationParser.KAKAO_PACKAGE)
-        } catch (_: Throwable) {
-            null
-        }
-        if (launch != null) {
-            try {
-                ctx.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                return true
-            } catch (_: Throwable) {
-                // 아래 false
-            }
-        }
-        return false
+        return KakaoOpener.open(ctx, sbn) != KakaoOpener.Route.FAILED
     }
 
     /** 복사 → 카톡 열기. (토스트는 호출한 화면에서 띄운다) */

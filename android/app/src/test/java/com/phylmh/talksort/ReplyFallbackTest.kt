@@ -181,7 +181,12 @@ class ReplyFallbackTest {
             val input = findEditText(dialog.window!!.decorView)
             input.setText("네, 2시에 갑니다")
             (dialog as AlertDialog).getButton(DialogInterface.BUTTON_POSITIVE).performClick()
-            ShadowLooper.idleMainLooper()
+            // 복사는 바로, 토스트는 io 스레드 저장 뒤 main.post 로 올라오므로 잠시 기다린다
+            val deadline2 = System.currentTimeMillis() + 3000
+            while (System.currentTimeMillis() < deadline2 && ShadowToast.getTextOfLatestToast() == null) {
+                ShadowLooper.idleMainLooper()
+                Thread.sleep(20)
+            }
 
             assertEquals("네, 2시에 갑니다", clipboardText())
             val toast = ShadowToast.getTextOfLatestToast()

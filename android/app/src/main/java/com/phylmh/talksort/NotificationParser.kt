@@ -121,6 +121,9 @@ object NotificationParser {
         val out = ArrayList<ParsedMessage>()
         if (styleMessages.isNotEmpty()) {
             out.addAll(styleMessages.sortedBy { it.timestamp })
+            // 카톡이 MessagingStyle 본문을 짧게(잘라서) 주면서 EXTRA_BIG_TEXT·EXTRA_TEXT_LINES 에
+            // 전체 원문을 따로 넣는 경우가 있어, 더 긴 쪽을 원문으로 택한다.
+            applyFuller(out, bigText, charSequenceLines(extras, Notification.EXTRA_TEXT_LINES))
         } else {
             // 2) InboxStyle 줄 → 3) bigText 여러 줄 → 4) text 한 줄
             val inbox = charSequenceLines(extras, Notification.EXTRA_TEXT_LINES)
@@ -141,6 +144,10 @@ object NotificationParser {
                 val split = splitSenderLine(line)
                 if (split != null) out.add(ParsedMessage(split.first, split.second, sbn.postTime))
                 else out.add(ParsedMessage("", line, sbn.postTime))
+            }
+            // textLines(InboxStyle)가 잘려 있고 bigText 가 더 긴 원문이면 그 원문으로 바꿔 준다
+            if (bigText.isNotEmpty() && out.isNotEmpty()) {
+                applyFuller(out, bigText, emptyList())
             }
             // "메시지 3개" 같은 요약 문구만 있으면 버린다
             if (out.isNotEmpty() && out.all { COUNT_LINE.matches(it.body.trim()) } &&
@@ -251,6 +258,79 @@ object NotificationParser {
     }
 
     private fun isCountLike(s: String): Boolean = COUNT_LINE.matches(s.trim())
+
+    /**
+     * [out] 메시지들의 본문을 bigText·textLines 에 들어 있는 더 긴 원문으로 채운다.
+     * - 메시지가 하나뿐이면 여러 줄짜리 원문도 통째로 후보로 본다.
+     * - 메시지가 여럿이면 줄 수가 같을 때는 줄마다, 다르면 그 메시지와 이어지는 줄만 짝지어 비교한다
+     *   (여러 메시지가 한 메시지 본문으로 합쳐지지 않게).
+     */
+    private fun applyFuller(out: MutableList<ParsedMessage>, bigText: String, textLines: List<String>) {
+        if (out.isEmpty()) return
+        val candidates = ArrayList<String>()
+        if (bigText.isNotEmpty()) candidates.add(bigText)
+        candidates.addAll(textLines)
+        if (candidates.isEmpty()) return
+
+        fun linesOf(c: String): List<String> = c.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+
+        val single = out.size == 1
+        for (i in out.indices) {
+            val m = out[i]
+            var best = m.body
+            for (c in candidates) {
+                val lines = linesOf(c)
+                if (lines.isEmpty()) continue
+                if (single) {
+                    for (line in lines) {
+                        val b = fullerBody(best, line, m.sender)
+                        if (b.length > best.length) best = b
+                    }
+                    val whole = fullerBody(best, c, m.sender)
+                    if (whole.length > best.length) best = whole
+                } else {
+                    val target = if (lines.size == out.size) {
+                        lines[i]
+                    } else {
+                        lines.lastOrNull { line ->
+                            val body = splitSenderLine(line)?.second ?: line
+                            body.contains(best) || best.contains(body.take(8))
+                        } ?: continue
+                    }
+                    val b = fullerBody(best, target, m.sender)
+                    if (b.length > best.length) best = b
+                }
+            }
+            if (best != m.body) out[i] = m.copy(body = best)
+        }
+    }
+
+    /**
+     * 알림이 짧게 잘린 본문([current])과 전체 원문이 들어 있을 수 있는 다른 칸([candidate]: bigText·textLines)을
+     * 받아, 후자가 더 긴 원문이면 그쪽을 돌려준다. 단톡 bigText 가 "보낸사람 : 내용" 이면 접두어를 떼고 본문만 쓴다.
+     */
+    internal fun fullerBody(current: String, candidate: String, sender: String): String {
+        val cand0 = candidate.trim()
+        if (cand0.isEmpty() || cand0.length <= current.length) return current
+        var cand = when {
+            current.isNotEmpty() && cand0.contains(current) -> cand0
+            else -> {
+                val lines = cand0.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+                if (lines.size <= 1) cand0
+                else {
+                    val last = lines.last()
+                    if (last.length > current.length && (last.contains(current) || current.contains(last))) last else return current
+                }
+            }
+        }
+        val split = splitSenderLine(cand)
+        if (split != null && sender.isNotEmpty() &&
+            (split.first == sender || split.first.endsWith(sender) || sender.endsWith(split.first))
+        ) {
+            cand = split.second
+        }
+        return if (cand.length > current.length) cand else current
+    }
 
     /**
      * 방 이름을 뺀 제목에서 보낸사람을 뽑는다.

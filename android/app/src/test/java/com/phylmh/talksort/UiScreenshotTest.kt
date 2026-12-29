@@ -128,6 +128,24 @@ class UiScreenshotTest {
         waitFor { activity.findViewById<View>(R.id.summaryCard).visibility == View.VISIBLE }
         render(root, w, h, "07_done_zero.png")
 
+        // 8) v0.4: 맥락 없이 긴 메시지 1건 — 접힌 2줄 미리보기 → 펼치면 원문 전체 + [전체 복사]
+        Store.get(activity).deleteTestData()
+        val longRoom = "주정근 부장님 희망샘, 백건 선생님 희망샘, 김준호 과장님 희망샘"
+        val longBody = "[정읍준법지원센터 대상자 신고] -12월 31일 목요일 9시 10분 출발. " +
+            "-인솔교사 : 김준호T, 김인수T -대상자 : 3명 -준비물 : 신분증, 도보 이동 -집합장소 : 희망샘학교 정문"
+        Store.get(activity).insertIncoming(
+            Incoming(longRoom, "김준호 과장님 희망샘", longBody, System.currentTimeMillis() - 60_000, true)
+        )
+        activity.runOnUiThread { AppEvents.onUnseenChanged?.invoke() }
+        waitFor {
+            activity.findViewById<TextView>(R.id.subtitle).text.toString() == "안 본 것 1건" &&
+                list.adapter!!.itemCount == 1
+        }
+        render(root, w, h, "08_long_collapsed.png")
+        list.findViewHolderForAdapterPosition(0)!!.itemView.findViewById<View>(R.id.cardInner).performClick()
+        ShadowLooper.idleMainLooper()
+        render(root, w, h, "expanded_long.png")
+
         controller.pause().stop().destroy()
     }
 

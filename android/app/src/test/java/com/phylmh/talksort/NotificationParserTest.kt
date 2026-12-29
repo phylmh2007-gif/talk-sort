@@ -282,4 +282,64 @@ class NotificationParserTest {
         assertEquals("박지훈 선생님", p.room)
         assertEquals("내일 10:30에 병원 앞에서 봬요", p.messages[0].body)
     }
+
+    // ---------- v0.4: 긴 본문 원문 보존 (bigText 우선) ----------
+
+    @Test
+    fun messagingStyleShortTextIsReplacedByLongerBigText() {
+        val short = "[정읍준법지원센터 대상자 신고] -12월 31일 목요일…"
+        val full = "[정읍준법지원센터 대상자 신고] -12월 31일 목요일 9시 10분 출발. -인솔교사 : 김준호T, 김인수T -대상자 : 3명 -집합장소 : 희망샘학교 정문"
+        val style = Notification.MessagingStyle(Person.Builder().setName("나").build())
+            .setConversationTitle("주정근 부장님 희망샘, 백건 선생님 희망샘")
+            .setGroupConversation(true)
+            .addMessage(short, ts - 5_000, Person.Builder().setName("김준호 과장님 희망샘").build())
+        val n = baseBuilder().setStyle(style)
+            .addExtras(android.os.Bundle().apply { putCharSequence(Notification.EXTRA_BIG_TEXT, full) })
+            .build()
+        val p = NotificationParser.parse(sbn(n))!!
+        assertEquals(1, p.messages.size)
+        assertEquals(full, p.messages[0].body)
+        assertEquals("김준호 과장님 희망샘", p.messages[0].sender)
+    }
+
+    @Test
+    fun messagingStyleBigTextWithSenderPrefixKeepsFullBodyOnly() {
+        val short = "회의 자료 확인 부탁"
+        val full = "회의 자료 확인 부탁드립니다. 이번 주 금요일 오전 10시까지 취합해서 사무실로 보내 주세요."
+        val style = Notification.MessagingStyle(Person.Builder().setName("나").build())
+            .setConversationTitle("전체 업무")
+            .setGroupConversation(true)
+            .addMessage(short, ts - 5_000, Person.Builder().setName("김민수 선생님").build())
+        val n = baseBuilder().setStyle(style)
+            .addExtras(android.os.Bundle().apply { putCharSequence(Notification.EXTRA_BIG_TEXT, "김민수 선생님 : $full") })
+            .build()
+        val p = NotificationParser.parse(sbn(n))!!
+        assertEquals(full, p.messages[0].body)
+        assertEquals("김민수 선생님", p.messages[0].sender)
+    }
+
+    @Test
+    fun inboxLinesAreReplacedByLongerBigTextLines() {
+        val short = "김민수 : 내일 10시 회의…"
+        val full = "김민수 : 내일 10시 회의 자료를 오늘 오후 5시까지 사무실 책상에 올려 주세요"
+        val style = Notification.InboxStyle()
+            .setBigContentTitle("전체 업무")
+            .addLine(short)
+        val n = baseBuilder()
+            .setContentTitle("전체 업무")
+            .setContentText(short)
+            .setStyle(style)
+            .addExtras(android.os.Bundle().apply { putCharSequence(Notification.EXTRA_BIG_TEXT, full) })
+            .build()
+        val p = NotificationParser.parse(sbn(n))!!
+        assertEquals(1, p.messages.size)
+        assertEquals("김민수", p.messages[0].sender)
+        assertEquals("내일 10시 회의 자료를 오늘 오후 5시까지 사무실 책상에 올려 주세요", p.messages[0].body)
+    }
+
+    @Test
+    fun shorterBigTextDoesNotReplaceCurrentBody() {
+        assertEquals("이미 전체 본문입니다", NotificationParser.fullerBody("이미 전체 본문입니다", "이미 전체", "김민수"))
+        assertEquals("본문", NotificationParser.fullerBody("본문", "본문", "김민수"))
+    }
 }

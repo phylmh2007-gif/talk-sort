@@ -16,6 +16,39 @@ object RoomColors {
     }
 }
 
+/**
+ * 방 이름 **표시용** 짧은 라벨. (DB에 저장된 방 이름 원문은 절대 건드리지 않는다)
+ * - 쉼표로 여러 사람이 나열된 단톡방 이름("주정근 부장님 희망샘, 백건 선생님 희망샘, …")은
+ *   첫 사람 + `외 N`(너무 길면 `외`)으로 줄인다.
+ * - 그래도 [max]자를 넘으면 잘라서 `…`를 붙인다.
+ */
+object RoomLabels {
+    const val MAX_CHARS = 14
+
+    fun short(room: String, max: Int = MAX_CHARS): String {
+        val normalized = room.trim().replace(Regex("\\s+"), " ")
+        if (normalized.isEmpty()) return ""
+        val parts = normalized.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val base = if (parts.size >= 2) {
+            val first = parts[0]
+            val counted = "$first 외 ${parts.size - 1}"
+            if (counted.length <= max) counted else "$first 외"
+        } else {
+            normalized
+        }
+        if (base.length <= max) return base
+        return ellipsize(base, max)
+    }
+
+    private fun ellipsize(s: String, max: Int): String {
+        if (max <= 1) return s.take(max)
+        var end = max - 1
+        // 서로게이트 쌍(이모지 등) 중간에서 자르지 않는다
+        if (end > 0 && Character.isHighSurrogate(s[end - 1])) end -= 1
+        return s.substring(0, end).trimEnd() + "…"
+    }
+}
+
 object TimeText {
     fun short(ts: Long): String {
         if (ts <= 0L) return ""

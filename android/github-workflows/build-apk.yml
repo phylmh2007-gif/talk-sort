@@ -38,11 +38,11 @@ jobs:
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Copy APK to artifact name
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk talk-sort-v0.3.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk talk-sort-v0.4.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: talk-sort-android-apk
-          path: talk-sort-v0.3.apk
+          path: talk-sort-v0.4.apk
           if-no-files-found: error
