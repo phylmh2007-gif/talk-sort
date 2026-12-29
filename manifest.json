@@ -1,20 +1,21 @@
 {
   "id": "./",
-  "name": "톡정리 — 카톡방 타일 · 타임라인 정리",
+  "name": "톡정리 — 안 본 것만 한 장에",
   "short_name": "톡정리",
-  "description": "카카오톡 대화를 채팅방 타일과 오늘 타임라인으로 자동 정리하는 무료 웹 앱. 확인 완료·방 숨기기·실시간 시트 연결. 대화는 내 브라우저 안에서만 처리되고 서버로 보내지 않아요.",
+  "description": "카카오톡 대화에서 처리할 일만 골라 방별 카드로 보여 주고, 카드를 누르면 앞뒤 맥락과 함께 복사·카톡 열기·끝 처리를 도와주는 무료 웹 앱. 대화는 내 브라우저 안에서만 처리돼요.",
   "lang": "ko-KR",
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F6F7F9",
-  "theme_color": "#F6F7F9",
+  "background_color": "#F4F6FA",
+  "theme_color": "#F4F6FA",
   "categories": ["productivity", "utilities"],
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
