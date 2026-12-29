@@ -109,4 +109,177 @@ class NotificationParserTest {
         val ongoing = baseBuilder().setContentTitle("통화 중").setContentText("00:12").setOngoing(true).build()
         assertNull(NotificationParser.parse(sbn(ongoing)))
     }
+
+    // ---------- v0.2: 한국 카톡 알림 변형 패턴 ----------
+
+    @Test
+    fun legacyGroupFormatUsesSubTextAsRoomAndTitleAsSender() {
+        // 예전/흔한 단톡 형식: title=보낸사람, subText=방 이름, text=내용
+        val n = baseBuilder()
+            .setContentTitle("김민수")
+            .setContentText("내일 10시 회의 자료 확인해 주세요")
+            .setSubText("전체 업무")
+            .build()
+        val outcome = NotificationParser.parseWithReason(sbn(n))
+        assertNull(outcome.reason)
+        val p = outcome.notification!!
+        assertEquals("전체 업무", p.room)
+        assertTrue(p.isGroup)
+        assertEquals("김민수", p.messages[0].sender)
+        assertEquals("내일 10시 회의 자료 확인해 주세요", p.messages[0].body)
+    }
+
+    @Test
+    fun legacyGroupWithSummaryTextAsRoom() {
+        val n = baseBuilder()
+            .setContentTitle("이서연 선생님")
+            .setContentText("자료 올렸습니다")
+            .addExtras(android.os.Bundle().apply { putCharSequence(Notification.EXTRA_SUMMARY_TEXT, "☀️New Age A조") })
+            .build()
+        val p = NotificationParser.parse(sbn(n))!!
+        assertEquals("☀️New Age A조", p.room)
+        assertTrue(p.isGroup)
+        assertEquals("이서연 선생님", p.messages[0].sender)
+        assertEquals("자료 올렸습니다", p.messages[0].body)
+    }
+
+    @Test
+    fun inboxStyleTextLinesAreParsed() {
+        val style = Notification.InboxStyle()
+            .setBigContentTitle("전체 업무")
+            .addLine("김민수 : 내일 10시 회의")
+            .addLine("이서연 : 자료 확인 부탁드립니다")
+        val n = baseBuilder().setContentTitle("전체 업무").setContentText("2개의 메시지").setStyle(style).build()
+        val p = NotificationParser.parse(sbn(n))!!
+        assertEquals("전체 업무", p.room)
+        assertTrue(p.isGroup)
+        assertEquals(2, p.messages.size)
+        assertEquals("김민수", p.messages[0].sender)
+        assertEquals("내일 10시 회의", p.messages[0].body)
+        assertEquals("이서연", p.messages[1].sender)
+        assertEquals("자료 확인 부탁드립니다", p.messages[1].body)
+    }
+
+    @Test
+    fun bigTextMultilineSplitsMessages() {
+        val style = Notification.BigTextStyle()
+            .bigText("김민수 : 내일 10시 회의\n정하나 : 제가 보조로 같이 나갈 수 있어요!")
+        val n = baseBuilder()
+            .setContentTitle("업무방 A")
+            .setContentText("정하나 : 제가 보조로 같이 나갈 수 있어요!")
+            .setStyle(style)
+            .build()
+        val p = NotificationParser.parse(sbn(n))!!
+        assertEquals("업무방 A", p.room)
+        assertEquals(2, p.messages.size)
+        assertEquals("김민수", p.messages[0].sender)
+        assertEquals("내일 10시 회의", p.messages[0].body)
+        assertEquals("정하나", p.messages[1].sender)
+    }
+
+    @Test
+    fun messagingStyleHistoricMessagesAreIncludedInOrder() {
+        val style = Notification.MessagingStyle(Person.Builder().setName("나").build())
+            .setConversationTitle("업무방 A")
+            .setGroupConversation(true)
+            .addHistoricMessage(
+                Notification.MessagingStyle.Message(
+                    "먼저 보낸 메시지", ts - 120_000, Person.Builder().setName("김민수").build()
+                )
+            )
+            .addMessage("나중에 보낸 메시지", ts - 30_000, Person.Builder().setName("이서연").build())
+        val n = baseBuilder().setStyle(style).build()
+        val p = NotificationParser.parse(sbn(n))!!
+        assertEquals("업무방 A", p.room)
+        assertTrue(p.isGroup)
+        assertEquals(2, p.messages.size)
+        assertEquals("먼저 보낸 메시지", p.messages[0].body)
+        assertEquals("김민수", p.messages[0].sender)
+        assertEquals("나중에 보낸 메시지", p.messages[1].body)
+        assertTrue(p.messages[0].timestamp <= p.messages[1].timestamp)
+    }
+
+    @Test
+    fun modernKakaoWithoutRoomInExtrasUsesShortcutRoomName() {
+        // 최신 카톡(9.7+, 안드로이드 11+): title=보낸사람, 방 이름은 extras가 아니라 대화 바로가기에만 있다
+        val style = Notification.MessagingStyle(Person.Builder().setName("나").build())
+            .setGroupConversation(true)
+            .addMessage("병원 진료 일정 확인 부탁드려요", ts - 5_000, Person.Builder().setName("김민수").build())
+        val n = baseBuilder().setStyle(style).build()
+        val outcome = NotificationParser.parseWithReason(sbn(n), shortcutRoom = "☀️New Age A조")
+        assertNull(outcome.reason)
+        val p = outcome.notification!!
+        assertEquals("☀️New Age A조", p.room)
+        assertTrue(p.isGroup)
+        assertEquals("김민수", p.messages[0].sender)
+        assertEquals("병원 진료 일정 확인 부탁드려요", p.messages[0].body)
+    }
+
+    @Test
+    fun countLikeSubTextIsNotUsedAsRoom() {
+        val n = baseBuilder()
+            .setContentTitle("박지훈 선생님")
+            .setContentText("서류 원본 서명 후 사무실 전달 부탁드려요.")
+            .setSubText("메시지 3개")
+            .build()
+        val p = NotificationParser.parse(sbn(n))!!
+        assertEquals("박지훈 선생님", p.room)
+        assertFalse(p.isGroup)
+        assertEquals("박지훈 선생님", p.messages[0].sender)
+    }
+
+    @Test
+    fun summaryWithMessagingContentIsStillParsed() {
+        val style = Notification.MessagingStyle(Person.Builder().setName("나").build())
+            .setConversationTitle("전체 업무")
+            .setGroupConversation(true)
+            .addMessage("내일 10시 회의", ts - 1_000, Person.Builder().setName("김민수").build())
+        val n = baseBuilder().setStyle(style).setGroupSummary(true).build()
+        val p = NotificationParser.parse(sbn(n))!!
+        assertEquals("전체 업무", p.room)
+        assertEquals("내일 10시 회의", p.messages[0].body)
+    }
+
+    @Test
+    fun skipReasonsAreReportedPerCase() {
+        val summary = baseBuilder().setContentTitle("카카오톡").setContentText("메시지 3개").setGroupSummary(true).build()
+        assertEquals(NotificationParser.SKIP_SUMMARY, NotificationParser.parseWithReason(sbn(summary)).reason)
+
+        val ongoing = baseBuilder().setContentTitle("통화 중").setContentText("00:12").setOngoing(true).build()
+        assertEquals(NotificationParser.SKIP_ONGOING, NotificationParser.parseWithReason(sbn(ongoing)).reason)
+
+        val empty = baseBuilder().setContentTitle("전체 업무").build()
+        assertEquals(NotificationParser.SKIP_EMPTY_TEXT, NotificationParser.parseWithReason(sbn(empty)).reason)
+
+        val same = baseBuilder().setContentTitle("전체 업무").setContentText("전체 업무").build()
+        assertEquals(NotificationParser.SKIP_EMPTY_TEXT, NotificationParser.parseWithReason(sbn(same)).reason)
+    }
+
+    @Test
+    fun describeFormatShowsKeyNamesAndTypesButMasksContent() {
+        val style = Notification.MessagingStyle(Person.Builder().setName("나").build())
+            .setConversationTitle("비밀방이름")
+            .setGroupConversation(true)
+            .addMessage("아동 병원 진료 예약 문의입니다", ts - 1_000, Person.Builder().setName("김민수선생님").build())
+        val n = baseBuilder().setStyle(style).addAction(replyAction()).build()
+        val desc = NotificationParser.describeFormat(sbn(n), "비밀방이름")
+        assertTrue(desc.contains("android.messages"))
+        assertTrue(desc.contains("android.title"))
+        assertTrue(desc.contains("MessagingStyle"))
+        assertTrue(desc.contains("shortcut=있음"))
+        assertTrue(desc.contains("reply=true"))
+        assertFalse(desc.contains("아동 병원 진료"))
+        assertFalse(desc.contains("김민수선생님"))
+        assertFalse(desc.contains("비밀방이름"))
+        assertFalse(desc.contains("병원 진료 예약 문의"))
+    }
+
+    @Test
+    fun timeLikeColonIsNotTreatedAsSender() {
+        val n = baseBuilder().setContentTitle("박지훈 선생님").setContentText("내일 10:30에 병원 앞에서 봬요").build()
+        val p = NotificationParser.parse(sbn(n))!!
+        assertFalse(p.isGroup)
+        assertEquals("박지훈 선생님", p.room)
+        assertEquals("내일 10:30에 병원 앞에서 봬요", p.messages[0].body)
+    }
 }

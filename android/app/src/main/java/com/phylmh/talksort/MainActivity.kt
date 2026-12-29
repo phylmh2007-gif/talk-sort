@@ -1,6 +1,8 @@
 package com.phylmh.talksort
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -78,7 +80,24 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
         super.onResume()
         AppEvents.onUnseenChanged = { main.post { refresh() } }
         updateBanner()
+        ensureListenerAndPull()
         refresh()
+    }
+
+    /**
+     * 알림 접근은 허용돼 있는데 리스너 서비스가 살아 있지 않으면 다시 연결을 요청하고(requestRebind),
+     * 살아 있으면 지금 상태바에 떠 있는 카톡 알림을 바로 불러온다.
+     */
+    private fun ensureListenerAndPull() {
+        val enabled = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+        if (!enabled) return
+        if (KakaoNotificationListener.isConnected()) {
+            KakaoNotificationListener.pullActive { result ->
+                if (result != null && result.stored > 0) refresh()
+            }
+        } else {
+            KakaoNotificationListener.requestRebind(this)
+        }
     }
 
     override fun onPause() {
@@ -297,6 +316,35 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
             requestIgnoreBattery()
         }
 
+        val connected = KakaoNotificationListener.isConnected()
+        addSettingRow(
+            box, "연결 상태",
+            if (connected) "연결됨" else "재연결 필요",
+            if (connected) color(R.color.good) else color(R.color.warn),
+            "알림을 받는 서비스가 살아 있는지예요. 눌러서 다시 연결"
+        ) {
+            KakaoNotificationListener.requestRebind(this)
+            toast("연결을 다시 요청했어요")
+        }
+
+        box.addView(diagCard())
+
+        addSettingRow(
+            box, "지금 알림 다시 불러오기", "", color(R.color.text_faint),
+            "지금 상태바에 떠 있는 카톡 알림을 모두 읽어요"
+        ) {
+            sheet.dismiss()
+            pullActiveFromSettings()
+        }
+
+        addSettingRow(
+            box, "알림 원본 형식 보기", "", color(R.color.text_faint),
+            "가장 최근 카톡 알림의 extras 키 이름만 (본문 가림)"
+        ) {
+            sheet.dismiss()
+            showFormatDialog()
+        }
+
         addSettingRow(
             box,
             if (lastHasTest) "테스트 알림 지우기" else "테스트 알림 넣기",
@@ -316,7 +364,9 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
             showHidden()
         }
 
-        sheet.setContentView(box)
+        val scroller = ScrollView(this)
+        scroller.addView(box)
+        sheet.setContentView(scroller)
         sheet.show()
     }
 
@@ -355,6 +405,73 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
         row.isClickable = true
         row.setOnClickListener { onClick() }
         parent.addView(row)
+    }
+
+    private fun diagCard(): View {
+        val snap = Diagnostics.snapshot(this)
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(14), dp(12), dp(14), dp(12))
+        col.background = rounded(color(R.color.surface_alt), dp(14).toFloat())
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.topMargin = dp(8)
+        col.layoutParams = lp
+        col.addView(textView("진단", 16f, color(R.color.text), true))
+        for (line in Diagnostics.summaryLines(snap)) {
+            val tv = textView(line, 13f, color(R.color.text_sub))
+            tv.setPadding(0, dp(3), 0, 0)
+            col.addView(tv)
+        }
+        return col
+    }
+
+    private fun pullActiveFromSettings() {
+        if (!KakaoNotificationListener.isConnected()) {
+            KakaoNotificationListener.requestRebind(this)
+            snack("연결을 다시 요청했어요. 2~3초 뒤에 한 번 더 눌러 주세요.").show()
+            return
+        }
+        val started = KakaoNotificationListener.pullActive { result ->
+            refresh()
+            if (result == null) {
+                snack("지금은 알림을 불러오지 못했어요").show()
+            } else if (result.activeTotal == 0) {
+                snack("지금 떠 있는 카톡 알림이 없어요").show()
+            } else {
+                snack("지금 떠 있는 카톡 알림 ${result.activeTotal}건 · 새로 저장 ${result.stored}건").show()
+            }
+        }
+        if (!started) {
+            KakaoNotificationListener.requestRebind(this)
+            snack("연결을 다시 요청했어요. 2~3초 뒤에 한 번 더 눌러 주세요.").show()
+        }
+    }
+
+    private fun showFormatDialog() {
+        val text = Diagnostics.snapshot(this).lastFormat
+        if (text.isEmpty()) {
+            snack("아직 받은 카톡 알림이 없어요").show()
+            return
+        }
+        val tv = TextView(this)
+        tv.text = text
+        tv.textSize = 12f
+        tv.typeface = Typeface.MONOSPACE
+        tv.setTextColor(color(R.color.text))
+        tv.setTextIsSelectable(true)
+        tv.setPadding(dp(18), dp(12), dp(18), dp(12))
+        val scroll = ScrollView(this)
+        scroll.addView(tv)
+        AlertDialog.Builder(this)
+            .setTitle("최근 카톡 알림 원본 형식 (본문 가림)")
+            .setView(scroll)
+            .setPositiveButton("복사") { _, _ ->
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.setPrimaryClip(ClipData.newPlainText("톡정리 진단", text))
+                toast("복사했어요")
+            }
+            .setNegativeButton("닫기", null)
+            .show()
     }
 
     private fun toggleTest() {

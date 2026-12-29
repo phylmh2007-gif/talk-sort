@@ -49,6 +49,15 @@ class MainActivitySmokeTest {
         list.layout(0, 0, 1080, 2400)
     }
 
+    private fun collectTexts(v: View): List<String> {
+        val out = ArrayList<String>()
+        if (v is TextView) out.add(v.text.toString())
+        if (v is android.view.ViewGroup) {
+            for (i in 0 until v.childCount) out.addAll(collectTexts(v.getChildAt(i)))
+        }
+        return out
+    }
+
     @Test
     fun emptyThenTestCardsThenDoneThenSettings() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
@@ -118,6 +127,17 @@ class MainActivitySmokeTest {
             ShadowLooper.idleMainLooper()
             assertNotNull(ShadowDialog.getLatestDialog())
             assertTrue(ShadowDialog.getLatestDialog().isShowing)
+
+            // 5) 설정 시트 안에 v0.2 진단 칸·지금 알림 다시 불러오기·알림 원본 형식 보기가 있다
+            val dialog = ShadowDialog.getLatestDialog()
+            val texts = collectTexts(dialog.window!!.decorView)
+            assertTrue(texts.any { it == "연결 상태" })
+            assertTrue(texts.any { it == "재연결 필요" })
+            assertTrue(texts.any { it == "진단" })
+            assertTrue(texts.any { it.contains("카톡 알림 수신") && it.contains("파싱 성공") })
+            assertTrue(texts.any { it.contains("마지막 건너뜀") })
+            assertTrue(texts.any { it == "지금 알림 다시 불러오기" })
+            assertTrue(texts.any { it == "알림 원본 형식 보기" })
         } finally {
             controller.pause().stop().destroy()
         }
