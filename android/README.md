@@ -33,7 +33,7 @@ android/
     Classifier.kt                         부탁·지시 / 일정 / 답장 필요 분류 규칙
     Store.kt                              SQLite (messages, junk_rules) · 테스트 데이터
     UiHelpers.kt                          방·태그 색, 시간 표기
-  app/src/test/java/com/phylmh/talksort/  ClassifierTest(순수 JUnit), StoreTest(Robolectric)
+  app/src/test/java/com/phylmh/talksort/  ClassifierTest(순수 JUnit) · StoreTest · NotificationParserTest · MainActivitySmokeTest(Robolectric)
   github-workflows/build-apk.yml          GitHub Actions 워크플로 템플릿 (→ .github/workflows/build-apk.yml)
 ```
 
@@ -41,10 +41,11 @@ android/
 ```bash
 cd android
 ./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest    # ClassifierTest 5 + StoreTest 7
+./gradlew testDebugUnitTest    # 17개: Classifier 5 · Store 7 · NotificationParser 4 · MainActivity 스모크 1
 ```
 - JDK 17, Android SDK platform 34 / build-tools 34.0.0 필요
-- `StoreTest`는 Robolectric 4.13(SDK 34, `@SQLiteMode(LEGACY)`)로 실제 SQLite를 JVM에서 돌려 검사한다
+- `StoreTest`·`MainActivitySmokeTest`는 Robolectric 4.13(SDK 34, `@SQLiteMode(LEGACY)`)로 실제 SQLite와 화면(View 인플레이트·카드·칩·펼침·완료·설정 시트)을 JVM에서 돌려 검사한다
+- `NotificationParserTest`는 실제 `Notification.Builder` + `MessagingStyle`로 만든 알림을 넣어 방 이름·보낸 사람·본문·답장 가능 여부를 검사한다
 - 환경변수 `ROBOLECTRIC_DEPS_DIR`에 미리 받아 둔 `android-all-instrumented-14-robolectric-10818077-i6.jar`,
   `nativeruntime-dist-compat-1.0.12.jar`가 있으면 오프라인으로 테스트한다
 
