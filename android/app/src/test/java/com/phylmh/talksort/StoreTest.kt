@@ -129,4 +129,61 @@ class StoreTest {
         assertEquals(0, store.hiddenCount())
         assertFalse(store.hasTest())
     }
+
+    @Test
+    fun doneTodayAndSearchAndTodayCountWork() {
+        add("업무방 A", "김민수", "내일 10시 회의 자료 준비 부탁드립니다", 50_000L, true)
+        add("박지훈 선생님", "박지훈 선생님", "서류 원본 서명 후 사무실 전달 부탁드려요", 60_000L, false)
+        val rows = store.unseenRows()
+        assertEquals(2, rows.size)
+        assertEquals(2, store.todayCount(0L))
+
+        val target = rows.first { it.message.room == "업무방 A" }.message
+        store.setStatus(target.id, Store.STATUS_DONE)
+        val done = store.doneToday(0L)
+        assertEquals(1, done.size)
+        assertEquals(target.id, done[0].id)
+        assertTrue(store.doneToday(System.currentTimeMillis() + 60_000L).isEmpty())
+
+        // 되돌리면 오늘 처리 목록에서 빠진다
+        store.setStatus(target.id, Store.STATUS_NEW)
+        assertEquals(0, store.doneToday(0L).size)
+
+        // 지난 대화 검색: 본문·방 이름·보낸 사람
+        assertEquals(1, store.searchMessages("회의").size)
+        assertEquals("업무방 A", store.searchMessages("회의")[0].room)
+        assertEquals(1, store.searchMessages("박지훈").size)
+        assertEquals(2, store.searchMessages("").size)
+        assertEquals(0, store.searchMessages("없는단어").size)
+        // LIKE 와일드카드 문자는 글자 그대로 찾는다
+        add("업무방 A", "김민수", "100% 완료했어요", 70_000L, true)
+        assertEquals(1, store.searchMessages("100%").size)
+        assertEquals(0, store.searchMessages("1_0").size)
+    }
+
+    @Test
+    fun upgradingFromV02DatabaseAddsDoneAtColumn() {
+        val name = "talksort_upgrade_test.db"
+        ctx.deleteDatabase(name)
+        // v0.2 스키마(done_at 없음, version 1)를 직접 만든다
+        val path = ctx.getDatabasePath(name)
+        path.parentFile?.mkdirs()
+        val old = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(path, null)
+        old.execSQL("CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, sender TEXT NOT NULL, body TEXT NOT NULL, kind TEXT NOT NULL DEFAULT '', is_group INTEGER NOT NULL DEFAULT 0, posted_at INTEGER NOT NULL, received_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'new', rule_id INTEGER, is_test INTEGER NOT NULL DEFAULT 0, notif_key TEXT)")
+        old.execSQL("CREATE TABLE junk_rules (id INTEGER PRIMARY KEY AUTOINCREMENT, room TEXT NOT NULL, word TEXT NOT NULL, created_at INTEGER NOT NULL)")
+        old.version = 1
+        old.close()
+
+        val upgraded = Store(ctx, name)
+        try {
+            upgraded.insertIncoming(Incoming("업무방 A", "김민수", "내일 10시 회의", 80_000L, true))
+            val m = upgraded.unseenRows()[0].message
+            upgraded.setStatus(m.id, Store.STATUS_DONE)
+            assertEquals(1, upgraded.doneToday(0L).size)
+            assertEquals(m.id, upgraded.doneToday(0L)[0].id)
+        } finally {
+            upgraded.close()
+            ctx.deleteDatabase(name)
+        }
+    }
 }

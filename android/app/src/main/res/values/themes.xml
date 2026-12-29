@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.TalkSort" parent="Theme.Material3.DayNight.NoActionBar">
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.TalkSort" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
         <item name="colorOnPrimary">@color/on_ink</item>
+        <item name="colorPrimaryContainer">@color/accent_tint</item>
+        <item name="colorSecondary">@color/good</item>
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/text</item>
         <item name="colorSurfaceVariant">@color/surface_alt</item>
@@ -12,18 +14,61 @@
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
-        <item name="android:windowLightStatusBar">@bool/light_status</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="bottomSheetDialogTheme">@style/TalkSort.BottomSheet</item>
+        <item name="alertDialogTheme">@style/TalkSort.AlertDialog</item>
+        <item name="android:alertDialogTheme">@style/TalkSort.AlertDialog</item>
     </style>
 
-    <style name="CardBtn">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">44dp</item>
-        <item name="android:layout_weight">1</item>
+    <style name="TalkSort.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/TalkSort.BottomSheet.Style</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:backgroundDimAmount">0.42</item>
+        <item name="android:navigationBarColor">@color/surface</item>
+    </style>
+
+    <style name="TalkSort.BottomSheet.Style" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@android:color/transparent</item>
+        <item name="android:background">@android:color/transparent</item>
+    </style>
+
+    <style name="TalkSort.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="colorPrimary">@color/accent</item>
+        <item name="android:textColorPrimary">@color/text</item>
+    </style>
+
+    <style name="ActButton">
+        <item name="android:layout_height">40dp</item>
         <item name="android:gravity">center</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.015</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:singleLine">true</item>
         <item name="android:includeFontPadding">false</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:drawablePadding">4dp</item>
+    </style>
+
+    <style name="ActButton.Primary" parent="ActButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textSize">13.5sp</item>
+        <item name="android:letterSpacing">-0.01</item>
+        <item name="android:textColor">@color/on_ink</item>
+        <item name="android:background">@drawable/bg_btn_done</item>
+    </style>
+
+    <style name="ActButton.Soft" parent="ActButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:textColor">#4B5565</item>
+        <item name="android:background">@drawable/bg_btn_soft</item>
     </style>
 </resources>

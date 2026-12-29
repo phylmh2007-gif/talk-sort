@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="126dp"
+    android:height="126dp"
+    android:viewportWidth="150"
+    android:viewportHeight="150">
+    <path android:fillColor="#8CEAF1FF" android:pathData="M75,13 a62,62 0 1,0 0,124 a62,62 0 1,0 0,-124 z" />
+    <path android:fillColor="#8CDCE9FF" android:pathData="M75,27 a48,48 0 1,0 0,96 a48,48 0 1,0 0,-96 z" />
+    <path android:pathData="M75,39 a36,36 0 1,0 0,72 a36,36 0 1,0 0,-72 z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="45" android:startY="45" android:endX="105" android:endY="105"
+                android:startColor="#FF34D399" android:endColor="#FF0B8A5A" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#00000000" android:strokeColor="#59FFFFFF" android:strokeWidth="1.5" android:pathData="M75,39 a36,36 0 1,0 0,72 a36,36 0 1,0 0,-72 z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="5.5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M60,75.5 l10.5,10.5 L91,63" />
+    <path android:pathData="M116,35 a5,5 0 1,0 0,10 a5,5 0 1,0 0,-10 z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="111" android:startY="35" android:endX="121" android:endY="45"
+                android:startColor="#FF93C5FD" android:endColor="#FF2563EB" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#B360A5FA" android:pathData="M31,100.5 a3.5,3.5 0 1,0 0,7 a3.5,3.5 0 1,0 0,-7 z" />
+    <path android:fillColor="#CC34D399" android:pathData="M34,39.5 a2.5,2.5 0 1,0 0,5 a2.5,2.5 0 1,0 0,-5 z" />
+    <path android:fillColor="#CCA5B4FC" android:pathData="M118,104 a4,4 0 1,0 0,8 a4,4 0 1,0 0,-8 z" />
+    <path android:fillColor="#00000000" android:strokeColor="#CC93C5FD" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M22,72 c-3,-2 -5,-2 -8,0 M128,70 c3,-2 5,-2 8,0" />
+</vector>

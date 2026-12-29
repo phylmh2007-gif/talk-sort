@@ -1,11 +1,13 @@
 package com.phylmh.talksort
 
+import android.animation.ObjectAnimator
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -15,19 +17,29 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.Editable
 import android.text.InputType
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.TextWatcher
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -42,11 +54,22 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
     private lateinit var adapter: MessageAdapter
     private lateinit var rootView: View
     private lateinit var subtitle: TextView
+    private lateinit var progressRing: ProgressRingView
+    private lateinit var brandDate: TextView
+    private lateinit var liveChip: TextView
     private lateinit var chipRow: LinearLayout
     private lateinit var chipScroll: View
     private lateinit var banner: View
     private lateinit var emptyView: View
     private lateinit var listView: RecyclerView
+    private lateinit var summaryCard: View
+    private lateinit var summaryHead: TextView
+    private lateinit var summaryRows: LinearLayout
+    private lateinit var ctaTitle: TextView
+    private lateinit var ctaDesc: TextView
+    private lateinit var btnEmptyGrant: TextView
+    private lateinit var btnEmptyTest: TextView
+    private lateinit var btnRefresh: ImageButton
 
     private var filterRoom: String? = null
     private var lastHidden = 0
@@ -55,17 +78,32 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
     private val main = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 폰이 다크모드여도 항상 톡정리 v6 웹과 같은 밝은 화면으로 고정한다.
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
         store = Store.get(this)
         rootView = findViewById(R.id.root)
         subtitle = findViewById(R.id.subtitle)
+        progressRing = findViewById(R.id.progressRing)
+        brandDate = findViewById(R.id.brandDate)
+        liveChip = findViewById(R.id.liveChip)
         chipRow = findViewById(R.id.chipRow)
         chipScroll = findViewById(R.id.chipScroll)
         banner = findViewById(R.id.banner)
         emptyView = findViewById(R.id.emptyView)
         listView = findViewById(R.id.list)
+        summaryCard = findViewById(R.id.summaryCard)
+        summaryHead = findViewById(R.id.summaryHead)
+        summaryRows = findViewById(R.id.summaryRows)
+        ctaTitle = findViewById(R.id.ctaTitle)
+        ctaDesc = findViewById(R.id.ctaDesc)
+        btnEmptyGrant = findViewById(R.id.btnEmptyGrant)
+        btnEmptyTest = findViewById(R.id.btnEmptyTest)
+        btnRefresh = findViewById(R.id.btnRefresh)
+
+        brandDate.text = TimeText.todayLabel()
 
         listView.layoutManager = LinearLayoutManager(this)
         adapter = MessageAdapter(this)
@@ -74,6 +112,10 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
 
         findViewById<View>(R.id.btnSettings).setOnClickListener { showSettings() }
         findViewById<View>(R.id.btnGrant).setOnClickListener { openListenerSettings() }
+        findViewById<View>(R.id.btnSearch).setOnClickListener { showSearch() }
+        btnRefresh.setOnClickListener { manualPull() }
+        btnEmptyGrant.setOnClickListener { openListenerSettings() }
+        btnEmptyTest.setOnClickListener { toggleTest() }
     }
 
     override fun onResume() {
@@ -100,6 +142,36 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
         }
     }
 
+    /** 헤더의 새로고침(↻): 지금 떠 있는 카톡 알림을 다시 읽어 온다. */
+    private fun manualPull() {
+        try {
+            ObjectAnimator.ofFloat(btnRefresh, "rotation", 0f, 360f).setDuration(650).start()
+        } catch (_: Throwable) {
+        }
+        val enabled = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+        if (!enabled) {
+            openListenerSettings()
+            return
+        }
+        if (!KakaoNotificationListener.isConnected()) {
+            KakaoNotificationListener.requestRebind(this)
+            snack("연결을 다시 요청했어요. 2~3초 뒤에 한 번 더 눌러 주세요.").show()
+            return
+        }
+        val started = KakaoNotificationListener.pullActive { result ->
+            refresh()
+            when {
+                result == null -> snack("지금은 알림을 불러오지 못했어요").show()
+                result.activeTotal == 0 -> snack("지금 떠 있는 카톡 알림이 없어요").show()
+                else -> snack("지금 떠 있는 카톡 알림 ${result.activeTotal}건 · 새로 저장 ${result.stored}건").show()
+            }
+        }
+        if (!started) {
+            KakaoNotificationListener.requestRebind(this)
+            snack("연결을 다시 요청했어요. 2~3초 뒤에 한 번 더 눌러 주세요.").show()
+        }
+    }
+
     override fun onPause() {
         AppEvents.onUnseenChanged = null
         super.onPause()
@@ -114,67 +186,207 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
 
     private fun refresh() {
         io.execute {
+            val since = TimeText.startOfToday()
             val rows = store.unseenRows()
             val counts = store.roomCounts()
             val hidden = store.hiddenCount()
             val hasTest = store.hasTest()
-            main.post { applyState(rows, counts, hidden, hasTest) }
+            val done = store.doneToday(since)
+            val todayCount = store.todayCount(since)
+            main.post { applyState(rows, counts, hidden, hasTest, done, todayCount) }
         }
     }
 
-    private fun applyState(rows: List<Row>, counts: List<Pair<String, Int>>, hidden: Int, hasTest: Boolean) {
+    private fun applyState(
+        rows: List<Row>,
+        counts: List<Pair<String, Int>>,
+        hidden: Int,
+        hasTest: Boolean,
+        done: List<Message>,
+        todayCount: Int
+    ) {
         lastHidden = hidden
         lastHasTest = hasTest
         val total = rows.size
-        subtitle.text = "안 본 것 ${total}건"
+        val grandTotal = total + done.size
+        val pct = when {
+            grandTotal > 0 -> Math.round(done.size * 100f / grandTotal)
+            todayCount > 0 -> 100
+            else -> 0
+        }
+        val listenerOk = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
+        val connected = KakaoNotificationListener.isConnected()
+
+        // "안 본 것 N건" — 숫자와 '건'만 코발트
+        val sb = SpannableStringBuilder("안 본 것 ")
+        val start = sb.length
+        sb.append(total.toString()).append("건")
+        sb.setSpan(ForegroundColorSpan(Design.COBALT), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        subtitle.text = sb
+        progressRing.setProgress(pct)
+        updateLiveChip(listenerOk, connected)
+
         if (filterRoom != null && counts.none { it.first == filterRoom }) filterRoom = null
         val filtered = if (filterRoom == null) rows else rows.filter { it.message.room == filterRoom }
         adapter.setRows(filtered)
         emptyView.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
-        buildChips(total, counts)
+        if (filtered.isEmpty()) updateEmptyState(done, hidden, hasTest, listenerOk)
+        buildChips(total, counts, rows)
     }
 
-    private fun buildChips(total: Int, counts: List<Pair<String, Int>>) {
+    private fun updateLiveChip(listenerOk: Boolean, connected: Boolean) {
+        val text: String
+        val fg: Int
+        val bg: Int
+        val dotColor: Int
+        when {
+            listenerOk && connected -> {
+                text = "연결됨"; fg = color(R.color.live_ok_text); bg = Design.GREEN_SOFT; dotColor = 0xFF10B981.toInt()
+            }
+            listenerOk -> {
+                text = "연결 중"; fg = Design.COBALT_DARK; bg = Design.COBALT_SOFT; dotColor = Design.COBALT
+            }
+            else -> {
+                text = "알림 꺼짐"; fg = color(R.color.live_off_text); bg = color(R.color.live_off_bg); dotColor = 0xFFA5AEBC.toInt()
+            }
+        }
+        liveChip.text = text
+        liveChip.setTextColor(fg)
+        liveChip.background = Design.rounded(this, bg, 999f)
+        liveChip.setCompoundDrawablesRelativeWithIntrinsicBounds(Design.dot(this, 5f, dotColor), null, null, null)
+    }
+
+    private fun buildChips(total: Int, counts: List<Pair<String, Int>>, rows: List<Row>) {
         chipRow.removeAllViews()
         chipScroll.visibility = if (total == 0) View.GONE else View.VISIBLE
         if (total == 0) return
-        addChip("전체 $total", filterRoom == null) {
+        val groupByRoom = HashMap<String, Boolean>()
+        for (r in rows) if (!groupByRoom.containsKey(r.message.room)) groupByRoom[r.message.room] = r.message.isGroup
+
+        addChip("전체", total, null, filterRoom == null) {
             filterRoom = null
             refresh()
         }
         for ((room, cnt) in counts) {
-            addChip("$room $cnt", filterRoom == room) {
+            val isGroup = groupByRoom[room] ?: true
+            val dot = if (isGroup) Design.TONE_DOT[Design.roomToneIndex(room)] else 0xFF7C3AED.toInt()
+            addChip(room, cnt, dot, filterRoom == room) {
                 filterRoom = room
                 refresh()
             }
         }
     }
 
-    private fun addChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    private fun addChip(label: String, count: Int, dotColor: Int?, selected: Boolean, onClick: () -> Unit) {
         val tv = TextView(this)
-        tv.text = label
-        tv.textSize = 13f
-        tv.gravity = Gravity.CENTER
+        val sb = SpannableStringBuilder()
+        sb.append(label).append(" ")
+        val countStart = sb.length
+        sb.append(count.toString())
+        sb.setSpan(StyleSpan(Typeface.BOLD), countStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(RelativeSizeSpan(0.88f), countStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.setSpan(
+            ForegroundColorSpan(if (selected) 0xFFFFFFFF.toInt() else color(R.color.chip_count)),
+            countStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+        )
+        tv.text = sb
+        tv.textSize = 12.5f
+        tv.gravity = Gravity.CENTER_VERTICAL
+        tv.setLetterSpacing(-0.01f)
+        tv.includeFontPadding = false
         tv.isSingleLine = true
         tv.ellipsize = TextUtils.TruncateAt.END
         tv.maxWidth = dp(220)
-        tv.setPadding(dp(14), dp(9), dp(14), dp(9))
-        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        lp.marginEnd = dp(8)
-        lp.topMargin = dp(4)
-        lp.bottomMargin = dp(4)
+        tv.minHeight = dp(34)
+        tv.setPadding(dp(9), 0, dp(10), 0)
+        tv.compoundDrawablePadding = dp(4)
+        val dot = if (dotColor == null) Design.dotGradient(this, 6f) else Design.dot(this, 6f, dotColor)
+        tv.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null)
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34))
+        lp.marginEnd = dp(5)
         tv.layoutParams = lp
         if (selected) {
-            tv.setTextColor(color(R.color.on_ink))
-            tv.background = rounded(color(R.color.ink), dp(999).toFloat())
+            tv.setTextColor(0xFFFFFFFF.toInt())
+            tv.background = Design.gradient(this, intArrayOf(0xFF4B8BF7.toInt(), 0xFF2563EB.toInt(), 0xFF1D4ED8.toInt()), 999f)
             tv.setTypeface(tv.typeface, Typeface.BOLD)
+            tv.elevation = dp(2).toFloat()
         } else {
-            tv.setTextColor(color(R.color.text_sub))
-            tv.background = rounded(color(R.color.surface), dp(999).toFloat(), color(R.color.outline), dp(1))
+            tv.setTextColor(color(R.color.chip_text))
+            tv.background = Design.rounded(this, 0xDBFFFFFF.toInt(), 999f, 0x120F172A, 1f)
+            tv.setTypeface(tv.typeface, Typeface.BOLD)
         }
         tv.isClickable = true
         tv.setOnClickListener { onClick() }
         chipRow.addView(tv)
+    }
+
+    // ---------- 0건 화면 (초록 체크 일러스트 + 오늘 처리한 일 + 안내) ----------
+
+    private fun updateEmptyState(done: List<Message>, hidden: Int, hasTest: Boolean, listenerOk: Boolean) {
+        summaryRows.removeAllViews()
+        if (done.isNotEmpty()) {
+            summaryCard.visibility = View.VISIBLE
+            summaryHead.setTextColor(Design.GREEN)
+            summaryHead.text = "오늘 처리한 일 ${done.size}건"
+            summaryHead.setCompoundDrawablesRelativeWithIntrinsicBounds(Design.icon(this, R.drawable.ic_check, 12f, Design.GREEN), null, null, null)
+            for ((i, m) in done.take(3).withIndex()) {
+                if (i > 0) {
+                    val div = View(this)
+                    div.setBackgroundColor(Design.DIVIDER)
+                    summaryRows.addView(div, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
+                }
+                summaryRows.addView(summaryRow(m.body))
+            }
+            if (done.size > 3) {
+                val more = textView("외 ${done.size - 3}건", 11.5f, Design.INK4, true)
+                more.setPadding(dp(26), dp(6), 0, dp(3))
+                summaryRows.addView(more)
+            }
+        } else if (hidden > 0) {
+            summaryCard.visibility = View.VISIBLE
+            summaryHead.setTextColor(Design.INK3)
+            summaryHead.text = "잡담 ${hidden}건은 조용히 접어 뒀어요"
+            summaryHead.setCompoundDrawablesRelativeWithIntrinsicBounds(Design.icon(this, R.drawable.ic_eye_off, 12f, Design.INK4), null, null, null)
+        } else {
+            summaryCard.visibility = View.GONE
+        }
+
+        ctaTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(Design.icon(this, R.drawable.ic_spark, 15f, Design.INK), null, null, null)
+        btnEmptyGrant.setCompoundDrawablesRelativeWithIntrinsicBounds(Design.icon(this, R.drawable.ic_link, 15f, Color.WHITE), null, null, null)
+        btnEmptyTest.setCompoundDrawablesRelativeWithIntrinsicBounds(Design.icon(this, R.drawable.ic_spark, 15f, 0xFF3B4558.toInt()), null, null, null)
+        btnEmptyTest.text = if (hasTest) "테스트 알림 지우기" else "테스트 알림 넣기"
+        if (listenerOk) {
+            btnEmptyGrant.visibility = View.GONE
+            ctaDesc.text = "카톡 알림을 잘 받고 있어요. 새 카톡이 오면 챙길 일만 골라 이 화면에 올려요."
+        } else {
+            btnEmptyGrant.visibility = View.VISIBLE
+            ctaDesc.text = "카톡 알림을 한 번만 허용하면 앱을 열 때마다 새로 온 챙길 일을 이 화면에 올려 줘요."
+        }
+    }
+
+    private fun summaryRow(title: String): View {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        row.setPadding(0, dp(7), 0, dp(7))
+
+        val circle = FrameLayout(this)
+        circle.background = Design.rounded(this, Design.GREEN_SOFT, 999f)
+        val ic = ImageView(this)
+        ic.setImageDrawable(Design.icon(this, R.drawable.ic_check, 10f, Design.GREEN))
+        ic.layoutParams = FrameLayout.LayoutParams(Design.px(this, 10f), Design.px(this, 10f), Gravity.CENTER)
+        circle.addView(ic)
+        row.addView(circle, LinearLayout.LayoutParams(dp(17), dp(17)))
+
+        val tx = textView(title, 12.5f, Design.INK2, true)
+        tx.setLetterSpacing(-0.01f)
+        tx.maxLines = 2
+        tx.ellipsize = TextUtils.TruncateAt.END
+        tx.setLineSpacing(0f, 1.1f)
+        val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        lp.marginStart = dp(8)
+        row.addView(tx, lp)
+        return row
     }
 
     // ---------- 카드 동작 ----------
@@ -217,37 +429,66 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
         openKakao(row)
     }
 
+    /**
+     * 답장 입력 시트. 알림이 아직 떠 있으면 RemoteInput 으로 바로 보내고,
+     * 이미 사라졌거나 한 번 보내 만료된 카드라도 버튼이 잠기지 않는다:
+     * 누르면 입력 → 보내기 할 때 답장을 클립보드에 복사하고 카톡을 열어 준다.
+     */
     private fun showReplyDialog(row: Row) {
+        val canReplyNow = ActiveNotifications.canReply(row.message.notifKey)
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(dp(22), dp(6), dp(22), 0)
+
+        val title = textView(
+            if (row.message.isGroup) "${row.message.room}에 답장" else "${row.message.room} 님에게 답장",
+            18f, color(R.color.text_title), true
+        )
+        title.setLetterSpacing(-0.03f)
+        box.addView(title)
+
+        val hint = textView(
+            if (canReplyNow) "지금 떠 있는 알림으로 바로 보내요."
+            else "알림이 이미 사라졌거나 한 번 보낸 답장이에요. 보내기를 누르면 답장을 복사해 카톡을 열어 드려요.",
+            12.5f, Design.INK3
+        )
+        hint.setLineSpacing(0f, 1.25f)
+        hint.setPadding(0, dp(5), 0, 0)
+        box.addView(hint)
+
         val input = EditText(this)
         input.hint = "답장 내용"
         input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         input.minLines = 1
         input.maxLines = 3
+        input.textSize = 14f
         input.setTextColor(color(R.color.text))
         input.setHintTextColor(color(R.color.text_faint))
-        val wrap = FrameLayout(this)
-        wrap.setPadding(dp(24), dp(8), dp(24), 0)
-        wrap.addView(input, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        val title = if (row.message.isGroup) "${row.message.room}에 답장" else "${row.message.room} 님에게 답장"
+        input.setBackgroundResource(R.drawable.bg_field)
+        input.setPadding(dp(13), dp(12), dp(13), dp(12))
+        val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        lp.topMargin = dp(12)
+        input.layoutParams = lp
+        box.addView(input)
+
         AlertDialog.Builder(this)
-            .setTitle(title)
-            .setView(wrap)
+            .setView(box)
             .setNegativeButton("취소", null)
             .setPositiveButton("보내기") { _, _ ->
                 val text = input.text.toString().trim()
-                if (text.isNotEmpty()) sendReply(row, text)
+                if (text.isEmpty()) {
+                    toast("답장 내용을 입력해 주세요")
+                    return@setPositiveButton
+                }
+                sendReply(row, text)
             }
             .show()
     }
 
     private fun sendReply(row: Row, text: String) {
         val sbn = KakaoNotificationListener.findActive(row.message.notifKey)
-        if (sbn == null) {
-            toast("알림이 이미 사라져서 바로 답장할 수 없어요.\n카톡에서 답장해 주세요.")
-            return
-        }
-        val sent = NotificationReply.send(this, sbn.notification, text)
-        if (sent) {
+        val outcome = NotificationReply.trySend(this, sbn, text)
+        if (outcome == NotificationReply.Outcome.SENT) {
             io.execute {
                 store.setStatus(row.message.id, Store.STATUS_DONE)
                 main.post {
@@ -255,8 +496,16 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
                     snack("답장을 보냈어요").show()
                 }
             }
-        } else {
-            toast("답장을 보내지 못했어요. 카톡에서 답장해 주세요.")
+            return
+        }
+        // 알림이 만료됐거나(이미 한 번 보냄·사라짐·답장 액션 없음) → 복사 → 안내 → 카톡 열기
+        ReplyFallback.copyAndOpen(this, text, sbn)
+        io.execute {
+            store.setStatus(row.message.id, Store.STATUS_DONE)
+            main.post {
+                refresh()
+                toast(ReplyFallback.MSG_COPIED)
+            }
         }
     }
 
@@ -283,128 +532,199 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
         toast("카카오톡을 열 수 없어요.")
     }
 
+    // ---------- 공통 시트 ----------
+
+    private fun showSheet(build: (BottomSheetDialog, LinearLayout) -> Unit): BottomSheetDialog {
+        val sheet = BottomSheetDialog(this)
+        val scroller = ScrollView(this)
+        scroller.setBackgroundResource(R.drawable.bg_sheet)
+        scroller.isFillViewport = false
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(dp(20), dp(8), dp(20), dp(28))
+        scroller.addView(box)
+        build(sheet, box)
+        sheet.setContentView(scroller)
+        sheet.setOnShowListener {
+            try {
+                val c = sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                c?.setBackgroundColor(Color.TRANSPARENT)
+            } catch (_: Throwable) {
+            }
+        }
+        sheet.show()
+        return sheet
+    }
+
+    private fun sheetHeader(sheet: BottomSheetDialog, title: String): View {
+        val head = LinearLayout(this)
+        head.orientation = LinearLayout.HORIZONTAL
+        head.gravity = Gravity.CENTER_VERTICAL
+        head.setPadding(0, 0, 0, dp(9))
+        val t = textView(title, 18f, color(R.color.text_title), true)
+        t.setLetterSpacing(-0.03f)
+        head.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val close = ImageView(this)
+        close.setBackground(Design.rounded(this, Design.SOFT, 999f))
+        close.setImageDrawable(Design.icon(this, R.drawable.ic_x, 15f, 0xFF5B6577.toInt()))
+        close.setPadding(dp(8.5f), dp(8.5f), dp(8.5f), dp(8.5f))
+        close.contentDescription = "닫기"
+        close.setOnClickListener { sheet.dismiss() }
+        head.addView(close, LinearLayout.LayoutParams(dp(32), dp(32)))
+        return head
+    }
+
+    private fun groupLabel(text: String): TextView {
+        val tv = textView(text, 11.5f, Design.INK4, true)
+        tv.setLetterSpacing(0.01f)
+        tv.setPadding(dp(4), dp(14), 0, dp(7))
+        return tv
+    }
+
     // ---------- 설정 시트 ----------
 
     private fun showSettings() {
         val listenerOk = NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
         val batteryOk = isBatteryUnrestricted()
-
-        val sheet = BottomSheetDialog(this)
-        val box = LinearLayout(this)
-        box.orientation = LinearLayout.VERTICAL
-        box.setPadding(dp(20), dp(10), dp(20), dp(24))
-        box.addView(handleView())
-        box.addView(textView("설정", 20f, color(R.color.text), true).apply { setPadding(0, dp(6), 0, dp(6)) })
-
-        addSettingRow(
-            box, "알림 접근 허용",
-            if (listenerOk) "허용됨" else "필요해요",
-            if (listenerOk) color(R.color.good) else color(R.color.warn),
-            "카톡 알림을 읽으려면 꼭 필요해요"
-        ) {
-            sheet.dismiss()
-            openListenerSettings()
-        }
-
-        addSettingRow(
-            box, "배터리 제한 없음",
-            if (batteryOk) "설정됨" else "필요해요",
-            if (batteryOk) color(R.color.good) else color(R.color.warn),
-            "폰이 앱을 잠들지 않게 해요"
-        ) {
-            sheet.dismiss()
-            requestIgnoreBattery()
-        }
-
         val connected = KakaoNotificationListener.isConnected()
-        addSettingRow(
-            box, "연결 상태",
-            if (connected) "연결됨" else "재연결 필요",
-            if (connected) color(R.color.good) else color(R.color.warn),
-            "알림을 받는 서비스가 살아 있는지예요. 눌러서 다시 연결"
-        ) {
-            KakaoNotificationListener.requestRebind(this)
-            toast("연결을 다시 요청했어요")
+
+        showSheet { sheet, box ->
+            box.addView(handleView())
+            box.addView(sheetHeader(sheet, "설정"))
+
+            box.addView(groupLabel("연결"))
+            box.addView(settingRow(
+                R.drawable.ic_bell, Design.COBALT_SOFT, Design.COBALT,
+                "알림 접근 허용",
+                if (listenerOk) "허용됨" else "필요해요",
+                if (listenerOk) Design.GREEN else Design.AMBER,
+                "카톡 알림을 읽으려면 꼭 필요해요"
+            ) {
+                sheet.dismiss()
+                openListenerSettings()
+            })
+            box.addView(settingRow(
+                R.drawable.ic_battery, Design.COBALT_SOFT, Design.COBALT,
+                "배터리 제한 없음",
+                if (batteryOk) "설정됨" else "필요해요",
+                if (batteryOk) Design.GREEN else Design.AMBER,
+                "폰이 앱을 잠들지 않게 해요"
+            ) {
+                sheet.dismiss()
+                requestIgnoreBattery()
+            })
+            box.addView(settingRow(
+                R.drawable.ic_pulse, Design.COBALT_SOFT, Design.COBALT,
+                "연결 상태",
+                if (connected) "연결됨" else "재연결 필요",
+                if (connected) Design.GREEN else Design.AMBER,
+                "알림을 받는 서비스가 살아 있는지예요 · 눌러서 다시 연결"
+            ) {
+                KakaoNotificationListener.requestRebind(this)
+                toast("연결을 다시 요청했어요")
+            })
+
+            box.addView(groupLabel("알림"))
+            box.addView(settingRow(
+                R.drawable.ic_refresh, Design.COBALT_SOFT, Design.COBALT,
+                "지금 알림 다시 불러오기", "", Design.INK4,
+                "지금 상태바에 떠 있는 카톡 알림을 모두 읽어요"
+            ) {
+                sheet.dismiss()
+                manualPull()
+            })
+            box.addView(settingRow(
+                R.drawable.ic_code, 0xFFEFF2F7.toInt(), 0xFF4B5565.toInt(),
+                "알림 원본 형식 보기", "", Design.INK4,
+                "가장 최근 카톡 알림의 extras 키 이름만 (본문 가림)"
+            ) {
+                sheet.dismiss()
+                showFormatDialog()
+            })
+            box.addView(settingRow(
+                R.drawable.ic_flask, 0xFFFEF3DC.toInt(), 0xFFB45309.toInt(),
+                if (lastHasTest) "테스트 알림 지우기" else "테스트 알림 넣기", "", Design.INK4,
+                if (lastHasTest) "테스트로 넣은 메시지를 모두 지워요" else "가상 메시지 4건으로 화면을 미리 봐요"
+            ) {
+                sheet.dismiss()
+                toggleTest()
+            })
+
+            box.addView(groupLabel("대화"))
+            box.addView(settingRow(
+                R.drawable.ic_eye_off, Design.PURPLE_SOFT, Design.PURPLE,
+                "숨긴 잡담 보기 (${lastHidden}건)", "", Design.INK4,
+                "숨긴 메시지 되살리기 · 기억한 단어 풀기"
+            ) {
+                sheet.dismiss()
+                showHidden()
+            })
+
+            box.addView(diagCard())
         }
-
-        box.addView(diagCard())
-
-        addSettingRow(
-            box, "지금 알림 다시 불러오기", "", color(R.color.text_faint),
-            "지금 상태바에 떠 있는 카톡 알림을 모두 읽어요"
-        ) {
-            sheet.dismiss()
-            pullActiveFromSettings()
-        }
-
-        addSettingRow(
-            box, "알림 원본 형식 보기", "", color(R.color.text_faint),
-            "가장 최근 카톡 알림의 extras 키 이름만 (본문 가림)"
-        ) {
-            sheet.dismiss()
-            showFormatDialog()
-        }
-
-        addSettingRow(
-            box,
-            if (lastHasTest) "테스트 알림 지우기" else "테스트 알림 넣기",
-            "", color(R.color.text_faint),
-            if (lastHasTest) "테스트로 넣은 메시지를 모두 지워요" else "가상 메시지 4건으로 화면을 미리 봐요"
-        ) {
-            sheet.dismiss()
-            toggleTest()
-        }
-
-        addSettingRow(
-            box, "숨긴 잡담 보기 (${lastHidden}건)",
-            "", color(R.color.text_faint),
-            "숨긴 메시지 되살리기 · 기억한 단어 풀기"
-        ) {
-            sheet.dismiss()
-            showHidden()
-        }
-
-        val scroller = ScrollView(this)
-        scroller.addView(box)
-        sheet.setContentView(scroller)
-        sheet.show()
     }
 
-    private fun addSettingRow(
-        parent: LinearLayout,
+    private fun settingRow(
+        iconRes: Int,
+        toneBg: Int,
+        toneFg: Int,
         title: String,
         status: String,
         statusColor: Int,
         sub: String,
         onClick: () -> Unit
-    ) {
+    ): View {
         val row = LinearLayout(this)
         row.orientation = LinearLayout.HORIZONTAL
         row.gravity = Gravity.CENTER_VERTICAL
-        row.setPadding(dp(14), dp(12), dp(14), dp(12))
-        row.background = rounded(color(R.color.surface_alt), dp(14).toFloat())
+        row.setPadding(dp(12), dp(11), dp(12), dp(11))
+        row.background = Design.rounded(this, Color.WHITE, 15f, Design.ROW_LINE, 1f)
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        lp.topMargin = dp(8)
+        lp.bottomMargin = dp(8)
         row.layoutParams = lp
+
+        val tile = FrameLayout(this)
+        tile.background = Design.rounded(this, toneBg, 11f)
+        val icon = ImageView(this)
+        icon.setImageDrawable(Design.icon(this, iconRes, 17f, toneFg))
+        icon.layoutParams = FrameLayout.LayoutParams(Design.px(this, 17f), Design.px(this, 17f), Gravity.CENTER)
+        tile.addView(icon)
+        row.addView(tile, LinearLayout.LayoutParams(dp(36), dp(36)))
 
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
-        col.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        col.addView(textView(title, 16f, color(R.color.text), true))
+        val clp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        clp.marginStart = dp(11)
+        col.layoutParams = clp
+
+        val t = textView(title, 14f, color(R.color.text), true)
+        t.setLetterSpacing(-0.02f)
+        col.addView(t)
         if (sub.isNotEmpty()) {
-            val s = textView(sub, 13f, color(R.color.text_sub))
+            val s = textView(sub, 11.5f, Design.INK3)
+            s.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
             s.setPadding(0, dp(2), 0, 0)
+            s.maxLines = 1
+            s.ellipsize = TextUtils.TruncateAt.END
             col.addView(s)
         }
         row.addView(col)
+
         if (status.isNotEmpty()) {
-            val st = textView(status, 14f, statusColor, true)
-            st.setPadding(dp(8), 0, 0, 0)
+            val st = textView(status, 12.5f, statusColor, true)
+            st.setPadding(dp(6), 0, 0, 0)
+            st.isSingleLine = true
             row.addView(st)
         }
+        val chev = ImageView(this)
+        chev.setImageDrawable(Design.icon(this, R.drawable.ic_chev_r, 15f, 0xFFB3BCCB.toInt()))
+        val chlp = LinearLayout.LayoutParams(dp(15), dp(15))
+        chlp.marginStart = dp(6)
+        row.addView(chev, chlp)
+
         row.isClickable = true
         row.setOnClickListener { onClick() }
-        parent.addView(row)
+        return row
     }
 
     private fun diagCard(): View {
@@ -412,39 +732,27 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
         col.setPadding(dp(14), dp(12), dp(14), dp(12))
-        col.background = rounded(color(R.color.surface_alt), dp(14).toFloat())
+        col.background = Design.rounded(this, Color.WHITE, 15f, Design.ROW_LINE, 1f)
         val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        lp.topMargin = dp(8)
+        lp.topMargin = dp(6)
         col.layoutParams = lp
-        col.addView(textView("진단", 16f, color(R.color.text), true))
+
+        val titleRow = LinearLayout(this)
+        titleRow.orientation = LinearLayout.HORIZONTAL
+        titleRow.gravity = Gravity.CENTER_VERTICAL
+        val t = textView("진단", 13f, Design.INK2, true)
+        t.setCompoundDrawablesRelativeWithIntrinsicBounds(Design.icon(this, R.drawable.ic_info, 14f, Design.COBALT), null, null, null)
+        t.compoundDrawablePadding = dp(5)
+        titleRow.addView(t)
+        col.addView(titleRow)
+
         for (line in Diagnostics.summaryLines(snap)) {
-            val tv = textView(line, 13f, color(R.color.text_sub))
-            tv.setPadding(0, dp(3), 0, 0)
+            val tv = textView(line, 11.5f, Design.INK3)
+            tv.setLineSpacing(0f, 1.25f)
+            tv.setPadding(0, dp(4), 0, 0)
             col.addView(tv)
         }
         return col
-    }
-
-    private fun pullActiveFromSettings() {
-        if (!KakaoNotificationListener.isConnected()) {
-            KakaoNotificationListener.requestRebind(this)
-            snack("연결을 다시 요청했어요. 2~3초 뒤에 한 번 더 눌러 주세요.").show()
-            return
-        }
-        val started = KakaoNotificationListener.pullActive { result ->
-            refresh()
-            if (result == null) {
-                snack("지금은 알림을 불러오지 못했어요").show()
-            } else if (result.activeTotal == 0) {
-                snack("지금 떠 있는 카톡 알림이 없어요").show()
-            } else {
-                snack("지금 떠 있는 카톡 알림 ${result.activeTotal}건 · 새로 저장 ${result.stored}건").show()
-            }
-        }
-        if (!started) {
-            KakaoNotificationListener.requestRebind(this)
-            snack("연결을 다시 요청했어요. 2~3초 뒤에 한 번 더 눌러 주세요.").show()
-        }
     }
 
     private fun showFormatDialog() {
@@ -459,6 +767,7 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
         tv.typeface = Typeface.MONOSPACE
         tv.setTextColor(color(R.color.text))
         tv.setTextIsSelectable(true)
+        tv.setLineSpacing(0f, 1.2f)
         tv.setPadding(dp(18), dp(12), dp(18), dp(12))
         val scroll = ScrollView(this)
         scroll.addView(tv)
@@ -486,6 +795,8 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
         }
     }
 
+    // ---------- 숨긴 잡담 시트 ----------
+
     private fun showHidden() {
         io.execute {
             val hidden = store.hiddenMessages()
@@ -495,92 +806,180 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
     }
 
     private fun renderHidden(hidden: List<Message>, rules: List<Pair<Long, String>>) {
-        val sheet = BottomSheetDialog(this)
-        val scroller = ScrollView(this)
-        val box = LinearLayout(this)
-        box.orientation = LinearLayout.VERTICAL
-        box.setPadding(dp(20), dp(10), dp(20), dp(24))
-        scroller.addView(box)
+        var sheetRef: BottomSheetDialog? = null
+        fun reopen() {
+            sheetRef?.dismiss()
+            showHidden()
+        }
+        sheetRef = showSheet { sheet, box ->
+            sheetRef = sheet
+            box.addView(handleView())
+            box.addView(sheetHeader(sheet, "숨긴 잡담"))
+            val desc = textView("‘잡담’으로 숨긴 메시지와 기억한 단어예요. 되살리면 다시 목록에 올라와요.", 12.5f, Design.INK3)
+            desc.setLineSpacing(0f, 1.3f)
+            desc.setPadding(0, 0, 0, dp(4))
+            box.addView(desc)
 
-        box.addView(handleView())
-        box.addView(textView("숨긴 잡담", 20f, color(R.color.text), true).apply { setPadding(0, dp(6), 0, dp(2)) })
-        box.addView(
-            textView("‘잡담’으로 숨긴 메시지와 기억한 단어예요. 되살리면 다시 목록에 올라와요.", 13f, color(R.color.text_sub))
-                .apply { setPadding(0, 0, 0, dp(4)) }
-        )
-
-        if (rules.isNotEmpty()) {
-            box.addView(textView("기억한 단어", 13f, color(R.color.text_faint), true).apply { setPadding(0, dp(10), 0, dp(4)) })
-            for ((rid, label) in rules) {
-                val row = LinearLayout(this)
-                row.orientation = LinearLayout.HORIZONTAL
-                row.gravity = Gravity.CENTER_VERTICAL
-                row.setPadding(dp(12), dp(8), dp(8), dp(8))
-                row.background = rounded(color(R.color.surface_alt), dp(12).toFloat())
-                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                lp.topMargin = dp(4)
-                row.layoutParams = lp
-                val t = textView(label, 14f, color(R.color.text))
-                t.maxLines = 2
-                t.ellipsize = TextUtils.TruncateAt.END
-                t.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                row.addView(t)
-                val btn = smallBtn("풀기")
-                btn.setOnClickListener {
-                    io.execute {
-                        store.deleteRule(rid)
-                        main.post {
-                            sheet.dismiss()
-                            refresh()
-                            showHidden()
+            if (rules.isNotEmpty()) {
+                box.addView(groupLabel("기억한 단어"))
+                for ((rid, label) in rules) {
+                    val row = LinearLayout(this)
+                    row.orientation = LinearLayout.HORIZONTAL
+                    row.gravity = Gravity.CENTER_VERTICAL
+                    row.setPadding(dp(12), dp(8), dp(8), dp(8))
+                    row.background = Design.rounded(this, Color.WHITE, 13f, Design.ROW_LINE, 1f)
+                    val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    lp.bottomMargin = dp(6)
+                    row.layoutParams = lp
+                    val t = textView(label, 13.5f, color(R.color.text), true)
+                    t.maxLines = 2
+                    t.ellipsize = TextUtils.TruncateAt.END
+                    row.addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    val btn = smallBtn("풀기", true)
+                    btn.setOnClickListener {
+                        io.execute {
+                            store.deleteRule(rid)
+                            main.post {
+                                reopen()
+                                refresh()
+                            }
                         }
                     }
+                    row.addView(btn)
+                    box.addView(row)
                 }
-                row.addView(btn)
-                box.addView(row)
             }
-        }
 
-        if (hidden.isNotEmpty()) {
-            box.addView(textView("숨긴 메시지 (${hidden.size}건)", 13f, color(R.color.text_faint), true).apply { setPadding(0, dp(14), 0, dp(4)) })
-            for (m in hidden) {
-                val col = LinearLayout(this)
-                col.orientation = LinearLayout.VERTICAL
-                col.setPadding(dp(12), dp(10), dp(12), dp(10))
-                col.background = rounded(color(R.color.surface_alt), dp(12).toFloat())
-                val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                lp.topMargin = dp(6)
-                col.layoutParams = lp
-                col.addView(textView("${m.room} · ${TimeText.short(m.postedAt)}", 12f, color(R.color.text_faint)))
-                val bodyView = textView(m.body, 14f, color(R.color.text))
-                bodyView.setPadding(0, dp(3), 0, dp(6))
-                col.addView(bodyView)
-                val btn = smallBtn("되살리기")
-                btn.setOnClickListener {
-                    io.execute {
-                        store.restoreHidden(m.id)
-                        main.post {
-                            sheet.dismiss()
-                            refresh()
-                            showHidden()
+            if (hidden.isNotEmpty()) {
+                box.addView(groupLabel("숨긴 메시지 (${hidden.size}건)"))
+                for (m in hidden) {
+                    val col = LinearLayout(this)
+                    col.orientation = LinearLayout.VERTICAL
+                    col.setPadding(dp(12), dp(10), dp(12), dp(10))
+                    col.background = Design.rounded(this, Color.WHITE, 13f, Design.ROW_LINE, 1f)
+                    val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    lp.bottomMargin = dp(6)
+                    col.layoutParams = lp
+                    col.addView(textView("${m.room} · ${TimeText.short(m.postedAt)}", 11.5f, Design.INK4, true))
+                    val bodyView = textView(m.body, 14f, color(R.color.text), true)
+                    bodyView.setPadding(0, dp(4), 0, dp(8))
+                    bodyView.setLineSpacing(0f, 1.2f)
+                    col.addView(bodyView)
+                    val btn = smallBtn("되살리기", true)
+                    btn.setOnClickListener {
+                        io.execute {
+                            store.restoreHidden(m.id)
+                            main.post {
+                                reopen()
+                                refresh()
+                            }
                         }
                     }
+                    col.addView(btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)))
+                    box.addView(col)
                 }
-                col.addView(btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)))
-                box.addView(col)
+            } else {
+                val none = textView("숨긴 메시지가 없어요.", 13.5f, Design.INK3)
+                none.setPadding(0, dp(16), 0, 0)
+                box.addView(none)
             }
-        } else {
-            box.addView(textView("숨긴 메시지가 없어요.", 14f, color(R.color.text_sub)).apply { setPadding(0, dp(16), 0, 0) })
+
+            val close = smallBtn("닫기", false)
+            close.setOnClickListener { sheet.dismiss() }
+            val clp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44))
+            clp.topMargin = dp(12)
+            box.addView(close, clp)
         }
+    }
 
-        val close = smallBtn("닫기")
-        close.setOnClickListener { sheet.dismiss() }
-        val clp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44))
-        clp.topMargin = dp(16)
-        box.addView(close, clp)
+    // ---------- 지난 대화 검색 시트 ----------
 
-        sheet.setContentView(scroller)
-        sheet.show()
+    private var searchSeq = 0
+
+    private fun showSearch() {
+        val sheet = showSheet { sheet, box ->
+            box.addView(handleView())
+            box.addView(sheetHeader(sheet, "지난 대화 검색"))
+
+            val input = EditText(this)
+            input.hint = "방 이름 · 보낸 사람 · 내용으로 찾기"
+            input.textSize = 14f
+            input.setTextColor(color(R.color.text))
+            input.setHintTextColor(color(R.color.text_faint))
+            input.setBackgroundResource(R.drawable.bg_field)
+            input.setPadding(dp(13), dp(12), dp(13), dp(12))
+            input.setCompoundDrawablesRelativeWithIntrinsicBounds(Design.icon(this, R.drawable.ic_search, 16f, Design.INK4), null, null, null)
+            input.compoundDrawablePadding = dp(8)
+            input.isSingleLine = true
+            box.addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
+
+            val count = textView("", 12f, Design.INK4, true)
+            count.setPadding(dp(4), dp(10), 0, 0)
+            box.addView(count)
+
+            val results = LinearLayout(this)
+            results.orientation = LinearLayout.VERTICAL
+            box.addView(results)
+
+            input.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    loadSearch(s?.toString().orEmpty(), sheet, count, results)
+                }
+            })
+            loadSearch("", sheet, count, results)
+        }
+    }
+
+    private fun loadSearch(q: String, sheet: BottomSheetDialog, count: TextView, results: LinearLayout) {
+        val seq = ++searchSeq
+        io.execute {
+            val list = store.searchMessages(q, 40)
+            main.post {
+                if (seq != searchSeq || !sheet.isShowing) return@post
+                renderSearch(list, q, count, results)
+            }
+        }
+    }
+
+    private fun renderSearch(list: List<Message>, q: String, count: TextView, results: LinearLayout) {
+        results.removeAllViews()
+        count.text = when {
+            q.isBlank() -> "최근 대화 ${list.size}건"
+            list.isEmpty() -> "찾는 대화가 없어요"
+            else -> "${list.size}건 찾았어요 · 누르면 복사돼요"
+        }
+        for (m in list) {
+            val card = LinearLayout(this)
+            card.orientation = LinearLayout.VERTICAL
+            card.setPadding(dp(12), dp(10), dp(12), dp(10))
+            card.background = Design.rounded(this, Color.WHITE, 14f, Design.ROW_LINE, 1f)
+            val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.topMargin = dp(8)
+            card.layoutParams = lp
+
+            val meta = textView(
+                "${if (m.isGroup) m.room else "개인 채팅"} · ${m.sender.ifEmpty { m.room }} · ${TimeText.short(m.postedAt)}",
+                11f, Design.INK4, true
+            )
+            meta.maxLines = 1
+            meta.ellipsize = TextUtils.TruncateAt.END
+            card.addView(meta)
+            val bodyView = textView(m.body, 13.5f, color(R.color.text), true)
+            bodyView.setLineSpacing(0f, 1.25f)
+            bodyView.setPadding(0, dp(4), 0, 0)
+            bodyView.maxLines = 3
+            bodyView.ellipsize = TextUtils.TruncateAt.END
+            card.addView(bodyView)
+            card.isClickable = true
+            card.setOnClickListener {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                cm?.setPrimaryClip(ClipData.newPlainText("톡정리 검색", m.body))
+                toast("복사했어요")
+            }
+            results.addView(card)
+        }
     }
 
     // ---------- 권한 ----------
@@ -640,14 +1039,10 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
 
     fun dp(v: Int): Int = (resources.displayMetrics.density * v + 0.5f).toInt()
 
-    fun rounded(bg: Int, radius: Float, strokeColor: Int? = null, strokeWidth: Int = 0): GradientDrawable {
-        val d = GradientDrawable()
-        d.shape = GradientDrawable.RECTANGLE
-        d.cornerRadius = radius
-        d.setColor(bg)
-        if (strokeColor != null && strokeWidth > 0) d.setStroke(strokeWidth, strokeColor)
-        return d
-    }
+    private fun dp(v: Float): Int = (resources.displayMetrics.density * v + 0.5f).toInt()
+
+    fun rounded(bg: Int, radius: Float, strokeColor: Int? = null, strokeWidth: Int = 0): GradientDrawable =
+        Design.rounded(this, bg, radius, strokeColor, strokeWidth.toFloat())
 
     private fun color(id: Int): Int = ContextCompat.getColor(this, id)
 
@@ -659,9 +1054,11 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
 
     private fun handleView(): View {
         val v = View(this)
-        v.background = rounded(color(R.color.outline), dp(999).toFloat())
+        v.background = Design.rounded(this, 0xFFDDE3ED.toInt(), 999f)
         val lp = LinearLayout.LayoutParams(dp(40), dp(4))
         lp.gravity = Gravity.CENTER_HORIZONTAL
+        lp.topMargin = dp(2)
+        lp.bottomMargin = dp(13)
         v.layoutParams = lp
         return v
     }
@@ -675,14 +1072,17 @@ class MainActivity : AppCompatActivity(), MessageAdapter.Listener {
         return tv
     }
 
-    private fun smallBtn(label: String): TextView {
+    private fun smallBtn(label: String, primary: Boolean): TextView {
         val tv = TextView(this)
         tv.text = label
-        tv.textSize = 13f
-        tv.setTextColor(color(R.color.text))
+        tv.textSize = 12.5f
+        tv.setTypeface(tv.typeface, Typeface.BOLD)
+        tv.setTextColor(if (primary) Design.COBALT else Design.INK3)
         tv.gravity = Gravity.CENTER
+        tv.includeFontPadding = false
         tv.setPadding(dp(12), dp(6), dp(12), dp(6))
-        tv.background = rounded(color(R.color.surface), dp(10).toFloat(), color(R.color.outline), dp(1))
+        tv.background = if (primary) Design.rounded(this, Design.COBALT_SOFT, 10f)
+        else Design.rounded(this, Design.SOFT, 13f, 0x0D0F172A, 1f)
         tv.isClickable = true
         return tv
     }

@@ -4,18 +4,18 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
+    android:background="@drawable/bg_app"
     android:orientation="vertical">
 
+    <!-- ============ 헤더 ============ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
+        android:baselineAligned="false"
         android:orientation="horizontal"
         android:paddingStart="20dp"
-        android:paddingTop="14dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="4dp">
+        android:paddingTop="16dp"
+        android:paddingEnd="16dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -23,47 +23,157 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/app_name"
-                android:textColor="@color/text"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="22dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/subtitle"
-                android:layout_width="wrap_content"
+                <ImageView
+                    android:id="@+id/brandMark"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_brandmark"
+                    android:contentDescription="@null"
+                    android:padding="3.5dp"
+                    android:src="@drawable/ic_logo"
+                    app:tint="#FFFFFF" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.01"
+                    android:singleLine="true"
+                    android:text="@string/app_name"
+                    android:textColor="#FF2B3445"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/brandDate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.005"
+                    android:singleLine="true"
+                    android:text="12/29 (화)"
+                    android:textColor="@color/text_faint"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/liveChip"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_btn_soft"
+                    android:drawablePadding="4dp"
+                    android:gravity="center_vertical"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.01"
+                    android:paddingStart="6dp"
+                    android:paddingTop="2.5dp"
+                    android:paddingEnd="7dp"
+                    android:paddingBottom="2.5dp"
+                    android:singleLine="true"
+                    android:text="연결 확인 중"
+                    android:textColor="@color/live_off_text"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="안 본 것 0건"
-                android:textColor="@color/text_sub"
-                android:textSize="15sp" />
+                android:layout_marginTop="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/subtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.045"
+                    android:singleLine="true"
+                    android:text="안 본 것 0건"
+                    android:textColor="@color/text_title"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
+                <com.phylmh.talksort.ProgressRingView
+                    android:id="@+id/progressRing"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="10dp"
+                    android:contentDescription="오늘 처리 진행률" />
+            </LinearLayout>
         </LinearLayout>
 
-        <androidx.appcompat.widget.AppCompatImageButton
-            android:id="@+id/btnSettings"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="설정"
-            android:padding="12dp"
-            android:src="@drawable/ic_settings"
-            app:tint="@color/text_sub" />
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnSearch"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="@drawable/bg_rbtn"
+                android:contentDescription="지난 대화 검색"
+                android:elevation="2dp"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_search"
+                app:tint="@color/rbtn_icon" />
+
+            <ImageButton
+                android:id="@+id/btnRefresh"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="7dp"
+                android:background="@drawable/bg_rbtn"
+                android:contentDescription="새로고침"
+                android:elevation="2dp"
+                android:padding="10.5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_refresh"
+                app:tint="@color/rbtn_icon" />
+
+            <ImageButton
+                android:id="@+id/btnSettings"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="7dp"
+                android:background="@drawable/bg_rbtn"
+                android:contentDescription="설정"
+                android:elevation="2dp"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_gear"
+                app:tint="@color/rbtn_icon" />
+        </LinearLayout>
     </LinearLayout>
 
+    <!-- 알림 접근 허용 안내 (허용 전에만 보임) -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/banner"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="6dp"
-        android:layout_marginEnd="16dp"
+        android:layout_marginStart="18dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="18dp"
         android:visibility="gone"
         app:cardBackgroundColor="@color/accent_tint"
         app:cardCornerRadius="16dp"
         app:cardElevation="0dp"
-        app:strokeWidth="0dp">
+        app:strokeColor="@color/accent_line"
+        app:strokeWidth="1dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -72,7 +182,7 @@
             android:orientation="horizontal"
             android:paddingStart="14dp"
             android:paddingTop="10dp"
-            android:paddingEnd="8dp"
+            android:paddingEnd="10dp"
             android:paddingBottom="10dp">
 
             <TextView
@@ -82,34 +192,37 @@
                 android:lineSpacingExtra="2dp"
                 android:text="카톡 알림을 받으려면 알림 접근을 허용해 주세요."
                 android:textColor="@color/text"
-                android:textSize="14sp" />
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/btnGrant"
                 android:layout_width="wrap_content"
-                android:layout_height="40dp"
+                android:layout_height="38dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_btn_ink"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
+                android:includeFontPadding="false"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
                 android:text="허용하기"
                 android:textColor="@color/on_ink"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
+    <!-- ============ 방별 필터 칩 ============ -->
     <HorizontalScrollView
         android:id="@+id/chipScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="14dp"
         android:clipToPadding="false"
-        android:paddingStart="16dp"
-        android:paddingEnd="8dp"
+        android:paddingStart="18dp"
+        android:paddingEnd="10dp"
         android:scrollbars="none">
 
         <LinearLayout
@@ -119,6 +232,7 @@
             android:orientation="horizontal" />
     </HorizontalScrollView>
 
+    <!-- ============ 카드 목록 / 0건 화면 ============ -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -129,36 +243,180 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingTop="6dp"
-            android:paddingBottom="24dp"
+            android:paddingStart="18dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="18dp"
+            android:paddingBottom="26dp"
             android:scrollbars="none" />
 
-        <LinearLayout
+        <ScrollView
             android:id="@+id/emptyView"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:padding="32dp"
+            android:fillViewport="true"
+            android:scrollbars="none"
             android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="오늘 다 챙겼어요"
-                android:textColor="@color/text"
-                android:textSize="21sp"
-                android:textStyle="bold" />
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingStart="18dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="26dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:lineSpacingExtra="3dp"
-                android:text="새로 온 챙길 일이 있으면 여기 하나씩 올라와요."
-                android:textColor="@color/text_sub"
-                android:textSize="14sp" />
-        </LinearLayout>
+                <ImageView
+                    android:id="@+id/emptyArt"
+                    android:layout_width="126dp"
+                    android:layout_height="126dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_done_art" />
+
+                <TextView
+                    android:id="@+id/emptyTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.04"
+                    android:text="오늘 다 챙겼어요"
+                    android:textColor="@color/text_title"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/emptySub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="9dp"
+                    android:gravity="center"
+                    android:letterSpacing="-0.015"
+                    android:lineSpacingExtra="4dp"
+                    android:text="새로 온 챙길 일이 있으면\n여기 하나씩 올라와요."
+                    android:textColor="@color/text_body_sub"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <!-- 오늘 처리한 일 요약 카드 -->
+                <LinearLayout
+                    android:id="@+id/summaryCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_soft_box"
+                    android:orientation="vertical"
+                    android:paddingStart="15dp"
+                    android:paddingTop="12dp"
+                    android:paddingEnd="15dp"
+                    android:paddingBottom="7dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/summaryHead"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:drawablePadding="5dp"
+                        android:gravity="center_vertical"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="-0.01"
+                        android:text="오늘 처리한 일 0건"
+                        android:textColor="@color/good"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/summaryRows"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
+                <!-- 안내 카드 -->
+                <LinearLayout
+                    android:id="@+id/ctaCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_soft_box"
+                    android:orientation="vertical"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="16dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        android:id="@+id/ctaTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:drawablePadding="6dp"
+                        android:gravity="center_vertical"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="-0.02"
+                        android:text="새 카톡은 자동으로 모아 드릴게요"
+                        android:textColor="@color/text"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/ctaDesc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:letterSpacing="-0.01"
+                        android:lineSpacingExtra="3dp"
+                        android:text="카톡 알림을 한 번만 허용하면 앱을 열 때마다 새로 온 챙길 일을 이 화면에 올려 줘요."
+                        android:textColor="@color/text_body_sub"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="13dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/btnEmptyGrant"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_btn_ink"
+                            android:clickable="true"
+                            android:drawablePadding="5dp"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="-0.015"
+                            android:singleLine="true"
+                            android:text="알림 접근 허용"
+                            android:textColor="@color/on_ink"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/btnEmptyTest"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_btn_soft"
+                            android:clickable="true"
+                            android:drawablePadding="5dp"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:includeFontPadding="false"
+                            android:letterSpacing="-0.015"
+                            android:singleLine="true"
+                            android:text="테스트 알림 넣기"
+                            android:textColor="#FF3B4558"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
     </FrameLayout>
 </LinearLayout>

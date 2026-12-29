@@ -42,7 +42,7 @@ class Store(context: Context, dbName: String = DB_NAME) : SQLiteOpenHelper(conte
 
     companion object {
         const val DB_NAME = "talksort.db"
-        const val DB_VERSION = 1
+        const val DB_VERSION = 2
         const val STATUS_NEW = "new"
         const val STATUS_DONE = "done"
         const val STATUS_HIDDEN = "hidden"
@@ -75,7 +75,8 @@ class Store(context: Context, dbName: String = DB_NAME) : SQLiteOpenHelper(conte
                 status TEXT NOT NULL DEFAULT 'new',
                 rule_id INTEGER,
                 is_test INTEGER NOT NULL DEFAULT 0,
-                notif_key TEXT
+                notif_key TEXT,
+                done_at INTEGER
             )"""
         )
         db.execSQL("CREATE INDEX idx_messages_room_time ON messages(room, posted_at, id)")
@@ -91,7 +92,14 @@ class Store(context: Context, dbName: String = DB_NAME) : SQLiteOpenHelper(conte
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // v0.1: 첫 버전
+        // v0.1: 첫 버전 · v0.2→v0.3: 끝 ✓ 누른 시각(done_at) 추가
+        if (oldVersion < 2) {
+            try {
+                db.execSQL("ALTER TABLE messages ADD COLUMN done_at INTEGER")
+            } catch (_: Throwable) {
+                // 이미 있으면 넘어간다
+            }
+        }
     }
 
     private fun readMessage(c: Cursor): Message {
@@ -220,7 +228,10 @@ class Store(context: Context, dbName: String = DB_NAME) : SQLiteOpenHelper(conte
     }
 
     fun setStatus(id: Long, status: String) {
-        val cv = ContentValues().apply { put("status", status) }
+        val cv = ContentValues().apply {
+            put("status", status)
+            if (status == STATUS_DONE) put("done_at", System.currentTimeMillis()) else putNull("done_at")
+        }
         writableDatabase.update("messages", cv, "id=?", arrayOf(id.toString()))
     }
 
@@ -320,6 +331,47 @@ class Store(context: Context, dbName: String = DB_NAME) : SQLiteOpenHelper(conte
         }
         val cv = ContentValues().apply { put("status", STATUS_NEW); putNull("rule_id") }
         db.update("messages", cv, "id=?", arrayOf(id.toString()))
+    }
+
+    /** 오늘 처리한(끝 ✓) 메시지 — 0건 화면의 '오늘 처리한 일' 요약 카드에 쓴다. */
+    fun doneToday(since: Long): List<Message> {
+        val db = readableDatabase
+        val out = ArrayList<Message>()
+        db.rawQuery(
+            "SELECT $COLS FROM messages WHERE status=? AND done_at>=? ORDER BY done_at DESC, id DESC LIMIT 50",
+            arrayOf(STATUS_DONE, since.toString())
+        ).use { c -> while (c.moveToNext()) out.add(readMessage(c)) }
+        return out
+    }
+
+    /** 오늘(0시 이후) 저장된 카톡 알림 수(처리·숨김 포함) — 진행률 링 계산용. */
+    fun todayCount(since: Long): Int {
+        readableDatabase.rawQuery(
+            "SELECT COUNT(*) FROM messages WHERE received_at>=?",
+            arrayOf(since.toString())
+        ).use { c -> if (c.moveToFirst()) return c.getInt(0) }
+        return 0
+    }
+
+    /** 지난 대화 검색. 빈 검색어면 최근 메시지 30건. 본문·방 이름·보낸 사람에서 찾는다. */
+    fun searchMessages(query: String, limit: Int = 100): List<Message> {
+        val db = readableDatabase
+        val out = ArrayList<Message>()
+        val q = query.trim()
+        if (q.isEmpty()) {
+            db.rawQuery("SELECT $COLS FROM messages ORDER BY posted_at DESC, id DESC LIMIT 30", null).use { c ->
+                while (c.moveToNext()) out.add(readMessage(c))
+            }
+            return out
+        }
+        val escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        val like = "%$escaped%"
+        db.rawQuery(
+            "SELECT $COLS FROM messages WHERE body LIKE ? ESCAPE '\\' OR room LIKE ? ESCAPE '\\' OR sender LIKE ? ESCAPE '\\' " +
+                "ORDER BY posted_at DESC, id DESC LIMIT $limit",
+            arrayOf(like, like, like)
+        ).use { c -> while (c.moveToNext()) out.add(readMessage(c)) }
+        return out
     }
 
     fun hasTest(): Boolean {

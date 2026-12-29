@@ -17,6 +17,8 @@ class ClassifierTest {
         assertEquals(Classifier.KIND_SCHEDULE, Classifier.kindFor("내일 10시 회의 시작합니다", false))
         assertEquals(Classifier.KIND_SCHEDULE, Classifier.kindFor("오후 2:30에 차량 출발", false))
         assertEquals(Classifier.KIND_SCHEDULE, Classifier.kindFor("금요일 당직 변경됐어요", false))
+        // v0.3: 일반 업무 개인톡이 '출장' 같은 일정 낱말만으로도 걸리게 보강
+        assertEquals(Classifier.KIND_SCHEDULE, Classifier.kindFor("목요일 출장 다녀옵니다", false))
     }
 
     @Test

@@ -1,16 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#F5F6F8</color>
+    <!-- 톡정리 v6 웹과 같은 밝은 팔레트 (다크모드 없음) -->
+    <color name="bg">#F4F6FA</color>
     <color name="surface">#FFFFFF</color>
-    <color name="surface_alt">#F1F3F6</color>
+    <color name="surface_alt">#F1F4F9</color>
     <color name="text">#15181E</color>
-    <color name="text_sub">#5C6470</color>
-    <color name="text_faint">#8A919C</color>
-    <color name="outline">#E4E7EC</color>
-    <color name="accent">#2457C5</color>
-    <color name="accent_tint">#EEF3FF</color>
+    <color name="text_title">#0D1117</color>
+    <color name="text_sub">#3B4351</color>
+    <color name="text_body_sub">#6B7280</color>
+    <color name="text_faint">#98A1AE</color>
+    <color name="line">#0F0F172A</color>
+    <color name="line_2">#EEF1F6</color>
+    <color name="outline">#E1E8F4</color>
+
+    <color name="accent">#2563EB</color>
+    <color name="accent_2">#3B82F6</color>
+    <color name="accent_dark">#1D4ED8</color>
+    <color name="accent_tint">#EAF1FF</color>
+    <color name="accent_line">#BFD3FF</color>
+
     <color name="ink">#15181E</color>
     <color name="on_ink">#FFFFFF</color>
-    <color name="good">#1F7A52</color>
-    <color name="warn">#B25E00</color>
+
+    <color name="good">#0FA36B</color>
+    <color name="good_2">#10B981</color>
+    <color name="good_dark">#0B8A5A</color>
+    <color name="good_tint">#E3F7EE</color>
+    <color name="purple">#6D28D9</color>
+    <color name="purple_tint">#EFEBFE</color>
+    <color name="amber">#B45309</color>
+    <color name="amber_tint">#FEF3C7</color>
+    <color name="warn">#B45309</color>
+    <color name="danger">#DC2626</color>
+    <color name="danger_tint">#FEF2F2</color>
+    <color name="chip_text">#465063</color>
+    <color name="chip_count">#6B7484</color>
+    <color name="chip_count_bg">#EEF1F7</color>
+    <color name="rbtn_icon">#39445A</color>
+    <color name="live_ok_text">#0B7A55</color>
+    <color name="live_off_text">#7B8494</color>
+    <color name="live_off_bg">#E9EDF4</color>
 </resources>
