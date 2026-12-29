@@ -1,0 +1,48 @@
+# 톡정리 안드로이드 APK 자동 빌드 (GitHub Actions)
+#
+# 이 파일은 GitHub의 `.github/workflows/build-apk.yml` 자리에 복사해서 쓴다.
+# (GitHub 연결 토큰에 Workflows 권한이 없으면 `.github/workflows/`로 직접 올릴 수 없다.)
+# 복사한 뒤 main에 올리면, `android/**`가 바뀔 때마다 또는 Actions 탭에서 수동 실행(workflow_dispatch)할 때
+# `talk-sort-android-apk` 아티팩트로 app-debug.apk가 만들어져 올라간다.
+
+name: Build Android APK (톡정리)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Copy APK to artifact name
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk talk-sort-v0.1.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: talk-sort-android-apk
+          path: talk-sort-v0.1.apk
+          if-no-files-found: error
